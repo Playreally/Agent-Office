@@ -65,7 +65,7 @@ claude plugin install agent-office@agent-office
    claude
    ```
    The office server starts on its own when the session starts.
-2. Run `/agent-office:office` — it opens the office in your browser (usually `http://127.0.0.1:4777`). Switch the panel to **Live**.
+2. Run `/agent-office:office` — it opens the office in your browser (usually `http://127.0.0.1:4777`). Switch the panel to **Live**. The office remembers the view you chose, and `?mode=live` in the address opens Live directly.
 3. Run `/agent-office:setup` — Claude reads your project, writes the agents and the office builds their rooms.
 4. Give Claude work as usual, for example *"ask the flutter agent to build the login screen"*, and watch the agent walk to its desk.
 
