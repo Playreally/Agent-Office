@@ -52,13 +52,27 @@ const calmTimers = {};
 const initialTeam = normTeam(DEFAULT_TEAM);
 const initialLayout = buildLayout(initialTeam);
 
+// Which view the page opens in: ?mode=live or ?mode=sim in the address, else the one chosen here last time,
+// else Simulation. So an office that is watched every day opens straight into Live.
+const MODE_LS = 'agent-office-mode';
+const MODES = ['sim', 'live'];
+const initialMode = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('mode');
+    if (MODES.includes(q)) return q;
+    const saved = localStorage.getItem(MODE_LS);
+    if (MODES.includes(saved)) return saved;
+  } catch { /* private window */ }
+  return 'sim';
+})();
+
 export const useOffice = create((set, get) => ({
-  mode: 'sim',
+  mode: initialMode,
   conn: 'off',
   selected: null,
   team: initialTeam,
   layout: initialLayout,
-  agents: agentsFor(initialTeam, initialLayout, false),
+  agents: agentsFor(initialTeam, initialLayout, initialMode === 'live'),
   feed: [],
   services: {},
   project: '',
@@ -91,6 +105,7 @@ export const useOffice = create((set, get) => ({
   screenOpen: false,
 
   setMode: (mode) => {
+    try { localStorage.setItem(MODE_LS, mode); } catch { /* private window */ }
     const L = get().layout;
     set({ mode, agents: agentsFor(get().team, L, mode === 'live'), feed: [], services: {}, issues: {}, selected: null, codexSeen: false });
   },
