@@ -252,6 +252,10 @@ The team comes from `team` in this file, otherwise from your project's `.claude/
 
 The office asks the browser for your location; if you decline it uses your IP's city ([ipapi.co](https://ipapi.co), [ipwho.is](https://ipwho.is)). Sunrise and sunset come from [sunrise-sunset.org](https://sunrise-sunset.org/api), and the sun's height is computed locally every 30 seconds. Pick **Kun** (day) or **Tun** (night) in the panel and no location is used at all. Nothing else leaves your machine.
 
+### Who can talk to the server
+
+The server listens on loopback only, and it answers only pages opened from this computer: the office itself, or a dev server on `localhost` / `127.0.0.1`. A page of any other website that asks for `/events`, `/event`, `/team` or `/health` gets `403`, and so does a request that reaches the server under a name other than `127.0.0.1`, `localhost` or `[::1]` (DNS rebinding). Hooks, `ctl.mjs`, `run.mjs` and `curl` are not affected. The rules are in `plugin/office/origin.mjs`, covered by `node --test plugin/office/origin.test.mjs`. One thing no longer works: an office page opened straight from a file (`file://…/index.html`) cannot connect; open it from the server's address instead.
+
 ## Troubleshooting
 
 **The office doesn't open / the panel says "Server topilmadi".**
