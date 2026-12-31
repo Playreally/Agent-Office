@@ -12,6 +12,7 @@ import path from 'node:path';
 import { UI_DIR, PREMIUM_UI_DIR, MODELS_DIR, premiumReady, loadConfig, resolveAgent, makeClassifier } from './common.mjs';
 import { settingsFrom } from './severity.mjs';
 import { PORTS, probe, writeState, clearState } from './net.mjs';
+import { localHost, mayTalk, corsFor } from './origin.mjs';
 import { startDocker } from './watch-docker.mjs';
 import { startFiles } from './watch-files.mjs';
 import { computeTeam, signature } from './team.mjs';
@@ -38,11 +39,8 @@ const MIME = {
   '.png': 'image/png', '.json': 'application/json', '.ico': 'image/x-icon', '.woff2': 'font/woff2',
   '.jpg': 'image/jpeg', '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream',
 };
-const CORS = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-methods': 'GET, POST, OPTIONS',
-  'access-control-allow-headers': 'content-type',
-};
+// The endpoints that carry what the agents do. Only this computer's own pages may use them (origin.mjs).
+const DATA = new Set(['/event', '/events', '/team', '/health']);
 
 function sendFile(res, file) {
   res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream' });
@@ -83,6 +81,15 @@ function serveStatic(req, res) {
 }
 
 function handler(req, res) {
+  // A page of another website, or a name that only resolves to this computer, gets nothing (see origin.mjs).
+  const data = req.method !== 'GET' || DATA.has(String(req.url).split('?')[0]);
+  if (!localHost(req.headers.host) || (data && !mayTalk(req.headers))) {
+    res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' })
+      .end('Agent Office answers only pages opened from this computer.');
+    return;
+  }
+  const CORS = corsFor(req.headers);
+
   if (req.method === 'OPTIONS') { res.writeHead(204, CORS).end(); return; }
 
   if (req.method === 'POST' && req.url === '/event') {
