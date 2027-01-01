@@ -308,7 +308,7 @@ The office only sends fields; the server decides what they become (in [plaizcoin
 
 | Request | Answer |
 | --- | --- |
-| `GET /hq/config` | `{ team: [{ id, room, about, when, instructions, model, effort, skills, person: { name, actor }, desk }], manager: { person }, skills: [{ name, description, body, usedBy }], rules: { everyone, server }, defaults: { model, effort }, choices: { models, efforts, actors, desks }, arrangement: { disabled, items }, system: { commit, office, claude, repo } }`; with `schedule: { zone: { id, name }, hint, rows: [{ id, agent, text, days: ['mon'], time: '09:00', on, last: '2027-03-08' or null, next: <ms> or null }] }` the bar also gets **Schedule** |
+| `GET /hq/config` | `{ team: [{ id, room, about, when, instructions, model, effort, skills, person: { name, actor }, desk }], manager: { person }, skills: [{ name, description, body, usedBy }], rules: { everyone, server }, defaults: { model, effort }, choices: { models, efforts, actors, desks }, arrangement: { disabled, items }, system: { commit, office, claude, repo } }`; with `schedule: { zone: { id, name }, hint, rows: [{ id, agent, text, days: ['mon'], time: '09:00', on, last: '2027-03-08' or null, next: <ms> or null }] }` the bar also gets **Schedule**, and a person's card their rows. `limits: { each, all }` there is how many one person and everyone may have; `talk: true` says that a change can be asked for in words (below) |
 | `POST /hq/config/<kind>` with the fields of one change; kinds: `worker`, `worker-remove`, `skill`, `skill-remove`, `rules`, `arrangement`, `schedule` (a row; `{ id, on }` alone is its switch), `schedule-remove` | `{ ok, commit: { sha, url }, applied, unchanged, config }`, or `{ error }` with status 400 (refused), 409 (changed elsewhere meanwhile) |
 | `GET /hq/config/history` | `{ commits: [{ sha, title, at, by, url }] }` |
 | `GET /hq/usage` | `{ workers: { <id>: { tasks, cost, in, out, cacheRead, cacheWrite, models, last } }, total, since, kept }` |
@@ -339,6 +339,14 @@ The same server may also keep an open conversation with the manager. With `/hq/c
 | `GET /hq/tasks/<id>` | `{ task }`, with its conversation |
 | `POST /hq/tasks/<id>/approve` `{ number, repo, sha }` | runs CI and merges when it passes on that commit; `unapprove` takes it back |
 | `POST /hq/tasks/<id>/handled` | it no longer waits for you; the PR stays open |
+
+**A change to the schedule, in words.** With `schedule.talk` in `GET /hq/config`, a row and "Add" open a conversation with whoever does it; the form stays as a second way. The worker answers with a proposal, and the conversation shows it as a card: what the row was, what it becomes, and a button. Nothing is saved without that click, and the server must see to it that a worker cannot make it himself: what he reads may be written to mislead him, and a scheduled task runs with nobody watching.
+
+| Request | Answer |
+| --- | --- |
+| `plan: 'new'` or `plan: <row id>` in `POST /hq/tasks` | a task that is about a new row, or about that one; it comes back with the task |
+| `proposals: [{ id, what: 'add' or 'change' or 'remove', was, becomes, stale }]` in a task, in the chat and on the board | `was` and `becomes` are rows `{ id, agent, text, days, time, on }`, or null. `stale`: the row is not what it was when this was proposed |
+| `POST /hq/tasks/<id>/confirm` `{ proposal: <id> }` | saves exactly that proposal; 409 when it is stale or a newer one took its place. `dismiss` drops it |
 
 **Outside tools.** With `/hq/connections` there, a department's card shows its tools and connects more over MCP (sign in, a token, or open). The server keeps the tokens and never sends one back.
 

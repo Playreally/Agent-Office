@@ -8,6 +8,7 @@ test('where a task stands', () => {
   assert.equal(at({ state: 'queued' }), 'running'); assert.equal(at({}), 'done'); assert.equal(at({ state: 'failed' }), 'waiting'); assert.equal(at({ state: 'stopped' }), 'done');
   assert.equal(at({ pr: pr() }), 'waiting'); assert.equal(at({ pr: pr({ approved: true }) }), 'running'); assert.equal(at({ pr: pr({ state: 'merged' }) }), 'done');
   assert.equal(at({ pr: pr({ approved: true }), more: [pr()] }), 'waiting'); // the other one still waits
+  assert.equal(at({ proposals: [{}] }), 'waiting'); assert.equal(at({ proposals: [] }), 'done'); assert.equal(at({ proposals: [{}], handled: true }), 'done'); assert.equal(at({ state: 'running', proposals: [{}] }), 'running');
   assert.equal(at({ pr: pr(), handled: true }), 'done'); assert.equal(at({ state: 'running', pr: pr() }), 'running');
 });
 test('the numbers: today, seven days, and no made-up progress', () => {

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useOffice } from './store.js';
 import { ask, api, Answer, Pr, Task, when, LIVE } from './Tasks.jsx';
 import { useAttach, AttachButton, Added, SentFiles } from './Files.jsx';
+import Proposals from './Proposal.jsx';
 import Icon from './Icon.jsx';
 import { spentLine } from './spent.js';
 import { tr } from './text.js';
@@ -48,7 +49,7 @@ export default function Chat() {
   useEffect(() => { try { localStorage.setItem(DRAFT, text); } catch { /* private window */ } }, [text]);
   // new lines are shown, unless someone scrolled up to read
   const { chat, tasks = [] } = d ?? {};
-  const mark = `${chat?.id}|${chat?.turns.length}|${chat?.state}`;
+  const mark = `${chat?.id}|${chat?.turns.length}|${chat?.state}|${chat?.proposals?.map((p) => p.id).join()}`;
   useLayoutEffect(() => { if (stick.current && list.current) list.current.scrollTop = list.current.scrollHeight; }, [mark]);
   useLayoutEffect(() => { const b = box.current; if (b) { b.style.height = 'auto'; b.style.height = `${Math.min(180, b.scrollHeight + 2)}px`; } }, [text]);
 
@@ -97,6 +98,7 @@ export default function Chat() {
           );
         })}
         {chat && [chat.pr, ...(chat.more ?? []), chat.ask].filter(Boolean).map((p) => <Pr key={`${p.repo}#${p.number}`} t={chat} p={p} busy={busy} act={(what, body) => doing(() => api(`/${chat.id}/${what}`, body))} />)}
+        {chat && <Proposals t={chat} reload={load} />}
         {live && <p className="chat-now"><span className="dots"><i /><i /><i /></span><span>{chat.now || tr('Thinking…')}</span><button type="button" className="link" disabled={busy} onClick={() => doing(() => api(`/${chat.id}/stop`, {}))}>{tr('Stop')}</button></p>}
       </div>
 
