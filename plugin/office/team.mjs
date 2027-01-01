@@ -1,7 +1,7 @@
-// Ofis jamoasi: qaysi rollar uchun xona qurilishini aniqlaydi.
-//  1) <loyiha>/.agent-office.json ichidagi "team"
-//  2) bo'lmasa <loyiha>/.claude/agents/*.md (name: maydoni) va .codex/agents/*.toml (name = "...")
-//  3) bo'lmasa standart: backend, frontend, devops
+// The office's team: decides which roles get a room.
+//  1) "team" in <project>/.agent-office.json
+//  2) otherwise <project>/.claude/agents/*.md (the name: field) and .codex/agents/*.toml (name = "...")
+//  3) otherwise the default: backend, frontend, devops
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -22,7 +22,7 @@ function frontmatter(text) {
   return out;
 }
 
-// Codex agenti: .codex/agents/<nom>.toml ichida name = "..." va description = "..."
+// A Codex agent: name = "..." and description = "..." in .codex/agents/<name>.toml
 function tomlFields(text) {
   const out = {};
   for (const line of text.split('\n')) {
@@ -68,7 +68,7 @@ export function computeTeam(projectDir, config) {
   return DEFAULT_TEAM;
 }
 
-// Sozlama yoki agentlar papkasi o'zgarganini bilish uchun "imzo"
+// A "signature", to know when the config or the agents folder changed
 export function signature(projectDir) {
   const parts = [];
   for (const f of [path.join(projectDir, '.agent-office.json')]) {

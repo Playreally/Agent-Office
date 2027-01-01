@@ -1,4 +1,4 @@
-// Log fayllarini kuzatish (tail -F kabi). .agent-office.json ichida:
+// Watching log files (like tail -F). In .agent-office.json:
 //   "logs": [{ "path": "logs/api.log", "agent": "backend" }]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,18 +22,18 @@ export function startFiles(config, projectDir, emit, status, resolve, sev) {
       try { st = fs.statSync(file); } catch {
         if (present !== false) {
           present = false;
-          emit({ hook: 'Service', id, name, kind: 'file', agent, state: 'stopped', severity: 'info', detail: 'Fayl topilmadi' });
+          emit({ hook: 'Service', id, name, kind: 'file', agent, state: 'stopped', severity: 'info', detail: 'File not found' });
         }
         return;
       }
       if (present !== true) {
-        // Server ishga tushganda mavjud fayl: eski qatorlarni o'tkazib yuboramiz.
-        // Keyinroq paydo bo'lgan fayl: boshidan o'qiymiz.
+        // A file that exists when the server starts: its old lines are skipped.
+        // A file that appears later: it is read from the start.
         if (present === null) pos = st.size;
         present = true;
         emit({ hook: 'Service', id, name, kind: 'file', agent, state: 'up', severity: 'info', detail: entry.path });
       }
-      if (st.size < pos) pos = 0; // fayl qisqartirildi (rotate)
+      if (st.size < pos) pos = 0; // the file was cut short (rotated)
       if (st.size === pos) return;
       const fd = fs.openSync(file, 'r');
       const buf = Buffer.alloc(Math.min(st.size - pos, 512_000));

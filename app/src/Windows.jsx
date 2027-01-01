@@ -1,4 +1,4 @@
-// Tashqi devorlardagi derazalar: ichida haqiqiy osmon rangi (quyoshga qarab o'zgaradi).
+// The windows in the outer walls: they show the real sky colour (it changes with the sun).
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useOffice } from './store.js';

@@ -1,5 +1,5 @@
-// Boshliq rejimi: siz ofis bo'ylab yurasiz (WASD), kamera orqangizdan ergashadi (3-shaxs),
-// stolga yaqinlashsangiz monitordagi loglarni ochib ko'rasiz (E).
+// Boss mode: you walk around the office (WASD), the camera follows behind you (third person),
+// and near a desk you can open the logs on its monitor (E).
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -7,11 +7,11 @@ import { Html } from '@react-three/drei';
 import { useOffice, positions } from './store.js';
 import Person from './Person.jsx';
 import { overviewPose } from './Look.jsx';
-import { tr, STATE_LABEL } from './i18n.js';
+import { tr, STATE_LABEL } from './text.js';
 
 const WALK = 3.2;
 const RUN = 5.6;
-const R = 0.28; // to'qnashuv radiusi
+const R = 0.28; // collision radius
 const BOSS_LOOK = { skin: '#e8b98f', hair: '#1b1b1f', pants: '#1e2533', trim: '#fff', style: 'side', shoes: '#111' };
 const greeted = {};
 
@@ -25,7 +25,7 @@ function canStand(L, x, z) {
   return true;
 }
 
-// Monitorlar: stollar (agent loglari), monitoring devori (xizmatlar), majlis ekrani (umumiy lenta)
+// Monitors: the desks (an agent's logs), the monitoring wall (services), the meeting screen (the shared feed)
 function screensOf(L, agents) {
   const list = [];
   for (const [deskId, d] of Object.entries(L.desks)) {
@@ -53,7 +53,7 @@ export function BossController() {
   const lastNear = useRef(null);
   const tmp = useRef(new THREE.Vector3());
 
-  // klaviatura
+  // keyboard
   useEffect(() => {
     const down = (e) => {
       if (typing(e)) return;
@@ -75,7 +75,7 @@ export function BossController() {
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', blur); };
   }, []);
 
-  // rejimga kirish/chiqish: kamera joylashuvi
+  // entering and leaving the mode: where the camera goes
   useEffect(() => {
     if (!controls) return;
     if (boss) {
@@ -101,7 +101,7 @@ export function BossController() {
     const p = positions.boss;
     const st = useOffice.getState();
 
-    // kameraga nisbatan yo'nalish
+    // direction relative to the camera
     const f = tmp.current.copy(controls.target).sub(camera.position);
     f.y = 0; f.normalize();
     const fx = f.x, fz = f.z;
@@ -130,13 +130,13 @@ export function BossController() {
     root.current.position.set(wx, 0, wz);
     root.current.rotation.y = p.rot;
 
-    // kamera ergashadi
+    // the camera follows
     const k = Math.min(1, dt * 8);
     const dx = (wx - controls.target.x) * k, dz = (wz - controls.target.z) * k, dy = (1.2 - controls.target.y) * k;
     controls.target.x += dx; controls.target.y += dy; controls.target.z += dz;
     camera.position.x += dx; camera.position.y += dy; camera.position.z += dz;
 
-    // yaqin monitor
+    // the nearest monitor
     let best = null, bestD = 1.9;
     for (const s of screensOf(L, st.agents)) {
       const d = Math.hypot(s.at[0] - p.x, s.at[1] - p.z);
@@ -145,7 +145,7 @@ export function BossController() {
     const key = best ? `${best.kind}:${best.id}` : null;
     if (key !== lastNear.current) { lastNear.current = key; st.setNearScreen(best); }
 
-    // agentlar salomlashadi
+    // the agents say hello
     const now = Date.now();
     for (const a of Object.values(st.agents)) {
       const ap = positions[a.id];
@@ -182,7 +182,7 @@ export function BossController() {
   );
 }
 
-// ---------- Ekran ustidagi qism (DOM) ----------
+// ---------- The part over the screen (DOM) ----------
 const LV = { error: 'err', warn: 'warn', info: '' };
 
 export function BossHud() {

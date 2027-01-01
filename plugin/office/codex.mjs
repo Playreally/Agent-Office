@@ -1,18 +1,18 @@
-// Codex CLI hodisalarini ofis tushunadigan (Claude Code bilan bir xil) ko'rinishga o'giradi.
-// hook.mjs --codex shu yerdan foydalanadi. Faqat Node'ning o'z imkoniyatlari.
-//   Codex: apply_patch              → ofis: Edit / Write <fayl>
-//   Codex: Bash, oxirida xato qatori → ofis: agent vahimaga tushadi
-//   Codex: SubagentStart / Stop     → ofis: sub-agent stoliga yuradi va qaytadi
-//   Codex: spawn_agent              → topshiriq matni eslab qolinadi, SubagentStart'da agent stolida ko'rinadi
-//   Codex: wait_agent, close_agent … → o'tkazib yuboriladi
-//   Codex: Interrupt                → ofis: Stop
-// Codex manbasi bo'yicha (openai/codex): Bash'ning tool_response'i faqat chiqish matni (exit kodi yo'q),
-// muvaffaqiyatsiz apply_patch uchun PostToolUse kelmaydi, sub-agent ichidagi vositalarda agent_type bor.
+// Turns Codex CLI's events into the shape the office understands (the same as Claude Code's).
+// hook.mjs --codex uses this. Node's own modules only.
+//   Codex: apply_patch              → office: Edit / Write <file>
+//   Codex: Bash, an error line last → office: the agent panics
+//   Codex: SubagentStart / Stop     → office: the sub-agent walks to its desk and back
+//   Codex: spawn_agent              → the task's text is remembered and shown at the agent's desk on SubagentStart
+//   Codex: wait_agent, close_agent … → skipped
+//   Codex: Interrupt                → office: Stop
+// From Codex's source (openai/codex): Bash's tool_response is only the output text (no exit code),
+// a failed apply_patch gets no PostToolUse, and the tools inside a sub-agent carry agent_type.
 import fs from 'node:fs';
 import path from 'node:path';
 import { trim, levelOf, RUN_DIR } from './common.mjs';
 
-// spawn_agent topshirig'i SubagentStart kelguncha faylda turadi (har bir hook alohida jarayon)
+// A spawn_agent task waits in a file until SubagentStart comes (each hook is its own process)
 export function fileMemo(dir = RUN_DIR) {
   const file = path.join(dir, 'codex-tasks.json');
   const read = () => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return []; } };
@@ -35,16 +35,16 @@ export function fileMemo(dir = RUN_DIR) {
 }
 const noMemo = { put() {}, take() {} };
 
-// Sub-agentlarni boshqaradigan vositalar. Nomi oldida nom fazosi bo'lishi mumkin:
-// "multi_agent_v1spawn_agent" (eski), "collaborationwait_agent" (Codex 0.17x), yoki ajratgich bilan.
+// The tools that manage sub-agents. A namespace may stand before the name:
+// "multi_agent_v1spawn_agent" (old), "collaborationwait_agent" (Codex 0.17x), or with a separator.
 const NS = '(?:(?:multi_agent_v\\d+|collaboration)[_.:]?)?';
 const AGENT_TOOL = new RegExp(`^${NS}(spawn_agent|send_input|send_message|followup_task|resume_agent|wait_agent|wait|list_agents|close_agent|interrupt_agent)$`);
 const SPAWN = new RegExp(`^${NS}spawn_agent$`);
 
-// Codex rol bermagan sub-agentni "default" deb ataydi; ofisda xona nomi "helper" bo'ladi
+// Codex calls a sub-agent with no role "default"; in the office its room is "helper"
 export const role = (t) => (t && t !== 'default' ? String(t) : 'helper');
 
-// apply_patch matnidan fayllar: "*** Add File: a.js", "*** Update File: b.js", "*** Delete File: c.js"
+// The files in an apply_patch text: "*** Add File: a.js", "*** Update File: b.js", "*** Delete File: c.js"
 export function patchFiles(patch) {
   if (typeof patch !== 'string') return [];
   const out = [];
@@ -54,13 +54,13 @@ export function patchFiles(patch) {
 
 const asText = (v) => (typeof v === 'string' ? v : v == null ? '' : (() => { try { return JSON.stringify(v); } catch { return ''; } })());
 
-// Chiqishi "ma'lumot" bo'lgan buyruqlar: ichidagi "error" so'zi xato degani emas (grep error, cat log …)
+// Commands whose output is "data": the word "error" in it is not an error (grep error, cat log …)
 const READS = /^\s*(sudo\s+)?(cat|less|more|head|tail|grep|egrep|rg|ag|ack|sed\s+-n|awk|ls|find|fd|tree|wc|sort|uniq|diff|jq|echo|printf|which|type|man|git\s+(log|diff|show|status|grep|blame))\b/;
 
-// levelOf'dan tashqari: TypeError: / ModuleNotFoundError: / FAILED / npm ERR!
+// Beyond levelOf: TypeError: / ModuleNotFoundError: / FAILED / npm ERR!
 const ERR_LIKE = /\b\w+(Error|Exception):|\bFAIL(ED)?\b|npm ERR!/;
 
-// Bash chiqishining oxirgi 3 ta mazmunli qatorida xato bormi → qisqa matn
+// Is there an error in the last 3 meaningful lines of Bash's output → a short text
 export function bashTrouble(command, response) {
   if (typeof command === 'string' && READS.test(command)) return undefined;
   const lines = asText(response).split('\n').map((l) => l.trim()).filter(Boolean).slice(-3);
@@ -68,7 +68,7 @@ export function bashTrouble(command, response) {
   return trim(lines.join(' | '), 200);
 }
 
-// Vosita nomi va kirishi ofis uchun: Bash → Bash, apply_patch → Edit/Write + file_path
+// The tool's name and input, for the office: Bash → Bash, apply_patch → Edit/Write + file_path
 function tool(e) {
   const name = e.tool_name;
   const input = e.tool_input && typeof e.tool_input === 'object' ? e.tool_input : {};
@@ -84,16 +84,16 @@ function tool(e) {
   return { tool: name, input: slim };
 }
 
-// Bitta Codex hodisasi → 0 yoki undan ko'p ofis hodisasi
+// One Codex event → 0 or more office events
 export function fromCodex(e, memo = noMemo) {
   const hook = e.hook_event_name;
   const base = { session_id: e.session_id, cwd: e.cwd, source: 'codex' };
-  // sub-agent ichidagi hodisa: kim bajarayotgani (asosiy oqimda yo'q → menejer)
+  // an event inside a sub-agent: who is doing it (absent in the main flow → the manager)
   const who = e.agent_id || e.agent_type ? { agent_type: role(e.agent_type) } : {};
 
   switch (hook) {
     case 'SessionStart':
-      // compact sessiya o'rtasida bo'ladi — ofisni qayta boshlamaymiz
+      // compact happens in the middle of a session: the office is not started over
       return e.source === 'compact' ? [] : [{ ...base, hook }];
     case 'SessionEnd':
       return [{ ...base, hook }];
@@ -104,7 +104,7 @@ export function fromCodex(e, memo = noMemo) {
       return [{ ...base, hook: 'Stop', is_interrupt: hook === 'Interrupt' || undefined }];
     case 'SubagentStart':
     case 'SubagentStop': {
-      // ofis buni Claude'ning Agent vositasi kabi ko'rsatadi; id bir xil bo'lgani uchun to'g'ri juftlanadi
+      // the office shows this like Claude's Agent tool; the id is the same, so the pair matches
       const agent = role(e.agent_type);
       const input = { subagent_type: agent };
       if (hook === 'SubagentStart') input.description = memo.take(e.session_id, agent);
@@ -115,7 +115,7 @@ export function fromCodex(e, memo = noMemo) {
     case 'PostToolUse': {
       const name = e.tool_name;
       if (hook === 'PreToolUse' && SPAWN.test(name)) {
-        // topshiriq matnini SubagentStart uchun saqlab qo'yamiz (u yerda matn kelmaydi)
+        // the task's text is kept for SubagentStart (no text comes there)
         const input = e.tool_input || {};
         const task = asText(input.message || input.task_name || '').trim();
         if (task) memo.put(e.session_id, role(input.agent_type), trim(task, 160));

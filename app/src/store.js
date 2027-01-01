@@ -1,13 +1,13 @@
 import { create } from 'zustand';
 import { personName } from './crew.js';
-import { tr, LOCALE } from './i18n.js';
+import { tr, LOCALE } from './text.js';
 import { buildLayout, kindOf, KIND_COLOR, prettyName } from './layout.js';
 import { findPath } from './pathfinding.js';
 import { computeSky } from './sun.js';
 import { alarmSound } from './sound.js';
 import { rank, maxSev, bump, normalize, serviceSeverity, mergeSettings, loadLocalSettings, saveLocalSettings, atLeast, LEVELS } from './severity.js';
 
-// Har kadrda o'zgaradigan pozitsiyalar store'da emas, shu yerda turadi (to'r koordinatalarida).
+// Positions change every frame, so they live here and not in the store (in grid coordinates).
 export const positions = {};
 
 export const DEFAULT_TEAM = [
@@ -17,8 +17,8 @@ export const DEFAULT_TEAM = [
 ];
 const EXTRA = ['#14b8a6', '#f59e0b', '#8b5cf6', '#ef4444', '#22c55e', '#06b6d4'];
 export const BAD = new Set(['down', 'unhealthy', 'restarting']);
-const QUIET_MS = 120_000; // xato 2 daqiqa takrorlanmasa — daraja pasaya boshlaydi
-const DECAY_STEP_MS = 20_000; // keyin har 20 soniyada bir pog'ona
+const QUIET_MS = 120_000; // an error not repeated for 2 minutes starts to lose its level
+const DECAY_STEP_MS = 20_000; // then one step every 20 seconds
 const PANIC_MS = 7000;
 
 export const normTeam = (team) => team.map((r, i) => {
@@ -84,7 +84,7 @@ export const useOffice = create((set, get) => ({
   sky: computeSky(30, 20),
   sunInfo: null,
   replayInfo: null,
-  // xatolik darajalari
+  // error levels
   serverSeverity: {},
   settings: mergeSettings({}, loadLocalSettings()),
   issues: {}, // key -> { key, agent, severity, text, source, count, lastAt, kind }
@@ -96,7 +96,7 @@ export const useOffice = create((set, get) => ({
     for (const id of Object.keys(get().agents)) { get().recomputeSev(id); get().recomputeDown(id); }
   },
   resetSettings: () => { saveLocalSettings({}); set({ settings: mergeSettings(get().serverSeverity, {}) }); },
-  // boshliq rejimi
+  // boss mode
   boss: false,
   bossName: (() => { try { return localStorage.getItem('agent-office-boss') || tr('Boss'); } catch { return tr('Boss'); } })(),
   cinema: (() => { try { return new URLSearchParams(location.search).get('cinema') === '1'; } catch { return false; } })(),
@@ -124,10 +124,10 @@ export const useOffice = create((set, get) => ({
   setNearScreen: (nearScreen) => set({ nearScreen, ...(nearScreen ? {} : { screenOpen: false }) }),
   setScreenOpen: (screenOpen) => set({ screenOpen }),
 
-  // Jamoa o'zgardi (server, sozlama yoki yangi agent paydo bo'ldi): faqat qo'shamiz
+  // The team changed (the server, the config, or a new agent appeared): rooms are only added
   setTeam: (incoming, { spawnAtEntrance = true, replace = false } = {}) => {
     if (replace) {
-      // birinchi yuklash: jamoa aynan loyihadagidek bo'ladi (standart rollar olib tashlanadi)
+      // first load: the team becomes exactly the project's (the default roles are dropped)
       const team = normTeam(incoming.filter((r) => r.id !== 'manager'));
       const same = team.map((r) => r.id).join() === get().team.map((r) => r.id).join();
       if (same) { set({ team: get().team.map((c) => ({ ...c, ...team.find((t) => t.id === c.id) })) }); return; }
@@ -146,10 +146,10 @@ export const useOffice = create((set, get) => ({
     for (const r of add) {
       agents[r.id] = makeAgent({ ...r, spawn: spawnAtEntrance ? [1, 10 + (n % 2)] : undefined }, L, n++, true);
     }
-    // nomi/rangi yangilanganlar
-    for (const r of updated) if (agents[r.id]) agents[r.id] = { ...agents[r.id], name: r.name, color: r.color, kind: r.kind, deskId: L.desks[r.id] ? r.id : agents[r.id].deskId };
+    // those whose room name or colour changed
+    for (const r of updated) if (agents[r.id]) agents[r.id] = { ...agents[r.id], title: r.name, color: r.color, kind: r.kind, deskId: L.desks[r.id] ? r.id : agents[r.id].deskId };
     set({ team, layout: L, agents });
-    // yangi xodimlar eshikdan kirib, o'z xonasiga boradi
+    // new staff come in through the door and go to their room
     for (const r of add) {
       get().say(r.id, tr("Hi! I'm {name} 👋", { name: personName(r.id) }), 3500, 'ok');
       get().log(r.id, tr('Joined the team: {name}', { name: r.name }));
@@ -157,7 +157,7 @@ export const useOffice = create((set, get) => ({
     }
   },
 
-  // Noma'lum agent paydo bo'lsa — jamoaga qo'shamiz (bino kengayadi)
+  // An unknown agent appeared: add it to the team (the building grows)
   ensureAgent: (id) => {
     if (!id) return null;
     if (!get().agents[id]) get().setTeam([...get().team, { id }]);
@@ -201,7 +201,7 @@ export const useOffice = create((set, get) => ({
 
   say: (id, text, ms = 3500, kind = '') => get().patch(id, { bubble: text, bubbleUntil: Date.now() + ms, bubbleKind: kind }),
 
-  // level: eski nom ('info'|'warn'|'error') yoki daraja ('minor'…'critical'). key berilsa — bir xil qatorlar bitta yozuvga guruhlanadi.
+  // level: an old name ('info'|'warn'|'error') or a level ('minor'…'critical'). With a key, identical lines are grouped into one entry.
   log: (id, text, level = 'info', source = '', { key = null, count = null } = {}) => {
     const time = stamp();
     const severity = LEVELS.includes(level) ? level : level === 'error' ? 'moderate' : level === 'warn' ? 'minor' : 'info';
@@ -228,8 +228,8 @@ export const useOffice = create((set, get) => ({
     });
   },
 
-  // ---------- Nosozliklar ----------
-  // alert: har qanday darajadagi muammo. Panika (sakrash, sirena, qizil) faqat sozlamadagi chegaradan boshlab.
+  // ---------- Failures ----------
+  // alert: a problem of any level. Panic (the jump, the siren, red) only from the threshold in the settings.
   alert: (id, severity, text, source = '', { key = null, count = null, kind = 'log' } = {}) => {
     if (!severity || severity === 'info') { get().log(id, text, 'info', source, { key, count }); return; }
     get().ensureAgent(id);
@@ -246,18 +246,18 @@ export const useOffice = create((set, get) => ({
     };
     set({ issues: { ...s.issues, [k]: issue } });
     s.log(id, text, issue.severity, source, { key: k, count: issue.count });
-    if (!prev) s.patch(id, { errors: a.errors + 1 }); // takror emas, yangi muammo
+    if (!prev) s.patch(id, { errors: a.errors + 1 }); // not a repeat: a new problem
     get().recomputeSev(id);
 
     const st = get().settings;
     const panicNow = atLeast(issue.severity, st.panicAt);
-    // takroriy (guruhlangan) qator har safar sakratmaydi — faqat yangi xato yoki daraja ko'tarilganda
+    // a repeated (grouped) line does not make them jump every time: only a new error or a raised level does
     const fresh = !prev || rank(issue.severity) > rank(prev.severity) || Date.now() - prev.lastAt > 30_000;
     if (panicNow && fresh) get().startPanic(id, text, issue.severity);
     else if (fresh && st.colorMode === 'status') get().say(id, `${issue.severity === 'minor' ? '⚠' : '❗'} ${text}`, 3500, `sev-${issue.severity}`);
     if (fresh && !get().muted && atLeast(issue.severity, st.sound)) alarmSound(issue.severity);
   },
-  // eski API: panic(id, text) → kamida panika chegarasidagi daraja
+  // the old API: panic(id, text) → at least the level of the panic threshold
   panic: (id, text, source = '') => get().alert(id, maxSev('major', get().settings.panicAt), text, source),
 
   startPanic: (id, text, severity) => {
@@ -279,7 +279,7 @@ export const useOffice = create((set, get) => ({
     calmTimers[id] = setTimeout(() => get().calm(id), ms + 50);
   },
 
-  // agentning joriy darajasi: faol muammolari va xizmatlarining eng yuqorisi
+  // an agent's current level: the highest of its active problems and its services
   recomputeSev: (id) => {
     const a = get().agents[id];
     if (!a) return;
@@ -289,7 +289,7 @@ export const useOffice = create((set, get) => ({
     if (sev !== a.sev) get().patch(id, { sev });
   },
 
-  // asta pasayish: 2 daqiqa jim bo'lsa har 20 soniyada bir pog'ona
+  // slow decay: after 2 quiet minutes, one step every 20 seconds
   decayTick: () => {
     const now = Date.now();
     const issues = { ...get().issues };
@@ -331,7 +331,7 @@ export const useOffice = create((set, get) => ({
     const id = ev.agent || 'devops';
     get().ensureAgent(id);
     const prev = get().services[ev.id];
-    // eski serverlar severity yubormaydi — holatdan hisoblaymiz
+    // old servers send no severity: it is worked out from the state
     const severity = ev.severity ?? serviceSeverity(ev.state, { restarts: ev.restarts ?? 0, exitCode: ev.exitCode ?? (ev.state === 'down' ? 1 : null) });
     set({ services: { ...get().services, [ev.id]: { ...ev, agent: id, severity, at: Date.now() } } });
     const icon = ev.kind === 'docker' ? '🐳' : ev.kind === 'terminal' ? '⌨' : '📄';
@@ -344,7 +344,7 @@ export const useOffice = create((set, get) => ({
     get().recomputeDown(id, ev);
   },
   recomputeDown: (id, trigger) => {
-    // dam olish xonasiga faqat panika chegarasidan yuqori darajadagi xizmat nosozligi yuboradi
+    // only a service failure at or above the panic threshold sends them to the lounge
     const panicAt = get().settings.panicAt;
     const bad = Object.values(get().services)
       .filter((sv) => sv.agent === id && BAD.has(sv.state) && atLeast(sv.severity ?? 'major', panicAt))
@@ -368,5 +368,5 @@ export const useOffice = create((set, get) => ({
   },
 }));
 
-// asta pasayish taymeri
+// the timer of the slow decay
 setInterval(() => useOffice.getState().decayTick(), 5000);

@@ -1,9 +1,8 @@
-// Haqiqiy quyosh: joylashuvni aniqlaydi (GPS → IP → taxminiy), quyosh chiqishi/botishini
-// ochiq API'dan oladi (sunrise-sunset.org) va quyosh balandligiga qarab osmon rangini hisoblaydi.
+// The real sun: finds the location (GPS → IP → a rough guess), takes sunrise and sunset
+// from an open API (sunrise-sunset.org) and works out the sky's colour from the sun's height.
 import { useOffice } from './store.js';
-import { lang } from './i18n.js';
 
-// ---------- Quyosh holati (SunCalc algoritmi asosida) ----------
+// ---------- The sun's position (after the SunCalc algorithm) ----------
 const rad = Math.PI / 180;
 const dayMs = 86400000;
 const J1970 = 2440588;
@@ -23,11 +22,11 @@ export function sunPosition(date, lat, lng) {
   const H = rad * (280.16 + 360.9856235 * d) - lw - ra;
   return {
     altitude: Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H)) / rad,
-    azimuth: Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi)) / rad, // janubdan g'arbga
+    azimuth: Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi)) / rad, // from south towards west
   };
 }
 
-// API ishlamasa: quyosh chiqishi/botishini o'zimiz topamiz (daqiqama-daqiqa)
+// When the API does not answer: sunrise and sunset are found here (minute by minute)
 function localTimes(date, lat, lng) {
   const start = new Date(date); start.setHours(0, 0, 0, 0);
   let rise = null, set = null, prev = sunPosition(start, lat, lng).altitude;
@@ -38,16 +37,16 @@ function localTimes(date, lat, lng) {
     if (prev >= -0.833 && a < -0.833) set = t;
     prev = a;
   }
-  return { sunrise: rise, sunset: set, source: 'hisob' };
+  return { sunrise: rise, sunset: set, source: 'computed' };
 }
 
-// ---------- Ranglar ----------
+// ---------- Colours ----------
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const toHex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 const mix = (a, b, t) => toHex(hex(a).map((v, i) => v + (hex(b)[i] - v) * t));
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-// [balandlik°, osmon tepasi, ufq]
+// [height°, top of the sky, horizon]
 const SKY = [
   [-18, '#04060d', '#0a0f1e'],
   [-10, '#0a1230', '#1a2550'],
@@ -75,7 +74,7 @@ function skyAt(alt) {
 
 export function computeSky(alt, az) {
   const { top, horizon } = skyAt(alt);
-  const dayK = smooth(-4, 12, alt); // 0 tun, 1 to'liq kun
+  const dayK = smooth(-4, 12, alt); // 0 night, 1 full day
   const lamps = 1 - smooth(-6, 3, alt);
   const lightAlt = Math.max(alt, 6) * rad;
   const azr = az * rad;
@@ -94,7 +93,7 @@ export function computeSky(alt, az) {
   };
 }
 
-// ---------- Joylashuv ----------
+// ---------- Location ----------
 const LS_KEY = 'agent-office-location';
 const getJSON = async (url, ms = 6000) => {
   const r = await fetch(url, { signal: AbortSignal.timeout(ms) });
@@ -104,7 +103,7 @@ const getJSON = async (url, ms = 6000) => {
 
 async function cityName(lat, lng) {
   try {
-    const j = await getJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=${lang}`);
+    const j = await getJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`);
     return j.city || j.locality || j.principalSubdivision || null;
   } catch { return null; }
 }
@@ -153,7 +152,7 @@ async function fetchTimes(lat, lng, date) {
   return localTimes(date, lat, lng);
 }
 
-// ---------- Sikl ----------
+// ---------- Loop ----------
 let started = false;
 export function startSun() {
   if (started) return;

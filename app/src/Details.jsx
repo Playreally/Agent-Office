@@ -1,11 +1,11 @@
-// Ofis jihozlari. Har biri rejadagi kataklardan joyini oladi: <Decor L={L} item={{ type, cells, ... }} />
+// Office furniture. Each piece takes its place from the plan's cells: <Decor L={L} item={{ type, cells, ... }} />
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import { useOffice } from './store.js';
 import { rank } from './severity.js';
-import { tr } from './i18n.js';
+import { tr } from './text.js';
 
 const METAL = '#1f232a';
 const OAK = '#c9a27a';
@@ -20,7 +20,7 @@ function textTexture(text, { w = 1024, h = 160, color = '#fff', font = '700 92px
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-// sirena va server LED'lari: panika chegarasidan yuqori faol muammo bo'lsa yonadi
+// the siren and the server LEDs: lit while an active problem is at or above the panic threshold
 const useAlert = () => useOffice((s) => {
   const min = rank(s.settings.panicAt);
   return Object.values(s.agents).some((a) => a.state === 'panic' || a.down || rank(a.sev) >= min);
@@ -257,7 +257,7 @@ function Easel() {
   );
 }
 
-// Mobil dasturchilar uchun: telefon va planshetlar turgan sinov stoli
+// For mobile developers: a test table with phones and tablets
 function DeviceLab() {
   const screens = useRef([]);
   useFrame(({ clock }) => {
@@ -279,7 +279,7 @@ function DeviceLab() {
   );
 }
 
-// Katta telefon maketi (Flutter/mobil xonasi uchun)
+// A big phone mock-up (for the Flutter / mobile room)
 function PhoneStand() {
   return (
     <group rotation-y={-Math.PI / 2 + 0.3}>
@@ -357,7 +357,7 @@ function Bench() {
   );
 }
 
-// Haqiqiy vaqtni ko'rsatuvchi soat
+// A clock that shows the real time
 function Clock() {
   const hour = useRef(); const minute = useRef(); const second = useRef();
   useFrame(() => {
@@ -412,7 +412,7 @@ function Runner({ L }) {
   );
 }
 
-// Kirish eshigi (chap tashqi devorda) va gilamcha
+// The entrance door (in the left outer wall) and its mat
 function Entrance({ L }) {
   const [x, z] = L.toWorld([0, 10.5]);
   const mat = useMemo(() => textTexture(tr('ENTRANCE'), { w: 512, h: 128, color: '#f4f1ea', font: '800 72px Inter, system-ui, sans-serif' }), []);
@@ -422,7 +422,7 @@ function Entrance({ L }) {
         <mesh key={dz} position={[0, 1.2, dz]} castShadow><boxGeometry args={[0.36, 2.4, 0.12]} /><meshStandardMaterial color="#2b2f36" /></mesh>
       ))}
       <mesh position={[0, 2.38, 0]}><boxGeometry args={[0.36, 0.12, 2.22]} /><meshStandardMaterial color="#2b2f36" /></mesh>
-      {/* ochiq shisha eshik tavaqalari */}
+      {/* the open glass door leaves */}
       {[-1, 1].map((s) => (
         <mesh key={s} position={[-0.45, 1.15, s * 0.98]} rotation-y={s * 1.1}>
           <boxGeometry args={[0.9, 2.2, 0.04]} />
@@ -448,13 +448,13 @@ export default function Decor({ L, item }) {
   if (item.type === 'entrance') return <Entrance L={L} />;
   const Comp = COMPONENTS[item.type];
   if (!Comp) return null;
-  // armchairs: har bir katakka bittadan
+  // armchairs: one per cell
   if (item.type === 'armchairs') {
     return item.cells.map((c, i) => { const [x, z] = L.toWorld(c); return <group key={i} position={[x, 0, z]}><Armchair /></group>; });
   }
   let x, z;
   if (item.at) {
-    [x, z] = L.toWorld(item.at); // devorga osilgan narsalar
+    [x, z] = L.toWorld(item.at); // things hung on the wall
   } else {
     const cx = item.cells.reduce((s, c) => s + c[0], 0) / item.cells.length;
     const cz = item.cells.reduce((s, c) => s + c[1], 0) / item.cells.length;

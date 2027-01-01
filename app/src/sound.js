@@ -1,4 +1,4 @@
-// Qisqa signal (WebAudio). Brauzer foydalanuvchi sahifani bosmaguncha ovozni bloklaydi.
+// A short beep (WebAudio). The browser blocks sound until the user has clicked the page.
 let ctx = null;
 let last = 0;
 export function alarmSound(severity = 'major') {

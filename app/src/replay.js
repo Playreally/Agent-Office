@@ -1,5 +1,5 @@
-// Yozib olingan sessiyani qayta o'ynatish: { events: [{ t, ev }] } faylidan hodisalarni
-// vaqt oralig'i bilan handleEvent'ga beradi. Oxirida biroz kutib, boshidan boshlaydi.
+// Replays a recorded session: gives the events of a { events: [{ t, ev }] } file to handleEvent
+// with their time gaps. At the end it waits a little and starts over.
 import { useOffice } from './store.js';
 import { handleEvent } from './live.js';
 
@@ -36,7 +36,7 @@ export async function startReplay(url) {
     let prev = 0;
     for (let i = 0; i < events.length && my === token; i++) {
       const { t, ev } = events[i];
-      // haqiqiy oraliqlar juda qisqa — agentlar yurib ulgurishi uchun cho'zamiz
+      // the real gaps are very short: they are stretched so the agents have time to walk
       const gap = Math.min(3200, Math.max(450, (t - prev) * 1.6));
       prev = t;
       await wait(gap);

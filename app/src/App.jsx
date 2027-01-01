@@ -5,7 +5,7 @@ import Office from './Office.jsx';
 import Agent from './Agent.jsx';
 import { useOffice } from './store.js';
 import { SEV, SEV_LOWER, LEVELS, rank, visibleSev, atLeast, maxSev } from './severity.js';
-import { tr, lang, setLang, LANGS, LOCALE, STATE_LABEL, SERVICE_LABEL } from './i18n.js';
+import { tr, LOCALE, STATE_LABEL, SERVICE_LABEL } from './text.js';
 import { startSim, stopSim } from './sim.js';
 import { startLive, stopLive, handleEvent, resolveServer } from './live.js';
 import { startSun } from './sun.js';
@@ -23,7 +23,7 @@ const CONN = {
 const KIND_ICON = { docker: '🐳', terminal: '⌨', file: '📄' };
 const hm = (d) => (d ? new Date(d).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) : '—');
 
-// Live rejimni Claude'siz sinash uchun namunaviy hodisalar
+// Sample events, to try Live mode without Claude
 const DEMO = [
   { hook: 'SessionStart' },
   { hook: 'Service', id: 'docker:demo-api-1', name: 'demo-api-1', kind: 'docker', agent: 'backend', state: 'up', detail: 'Up 1 second' },
@@ -114,7 +114,7 @@ function BossRow() {
   );
 }
 
-// Faol muammolar darajalar bo'yicha: agentlarning guruhlangan muammolari + nosoz xizmatlar
+// Active problems by level: the agents' grouped issues plus the failing services
 function useCounts() {
   const issues = useOffice((s) => s.issues);
   const services = useOffice((s) => s.services);
@@ -254,9 +254,6 @@ function Panel() {
             <p className="sub">{tr('{n} working · {m} total', { n: working, m: list.length })}</p>
             <Counts />
           </div>
-          <div className="lang" role="group" aria-label={tr('Language')}>
-            {LANGS.map((l) => <button key={l} className={lang === l ? 'on' : ''} onClick={() => lang !== l && setLang(l)}>{l.toUpperCase()}</button>)}
-          </div>
           <button className="icon-btn" onClick={toggleMute} title={muted ? tr('Unmute') : tr('Mute')}>{muted ? '🔕' : '🔔'}</button>
         </div>
         {isReplay && (
@@ -301,9 +298,12 @@ function Panel() {
                   )}
                 </span>
                 <span className={`st st-${a.down ? 'down' : a.state} ${vis ? `sev-${vis}` : ''}`}>{a.down ? STATE_LABEL('down') : a.state === 'panic' ? (SEV[vis ?? 'major'].label + '!') : vis ? SEV[vis].label.toLowerCase() : STATE_LABEL(a.state)}</span>
-                <span className="task">
-                  {a.down ? `💥 ${a.down.service} ${a.down.reason}` : a.state === 'panic' ? `🔥 ${a.alarm?.text}` : a.task || '—'}
-                </span>
+                <span className="ttl">{a.id === 'manager' ? tr('Manager') : a.title}</span>
+                {(a.down || a.state === 'panic' || a.task) && (
+                  <span className="task">
+                    {a.down ? `💥 ${a.down.service} ${a.down.reason}` : a.state === 'panic' ? `🔥 ${a.alarm?.text}` : a.task}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -513,7 +513,7 @@ function AgentCard() {
   );
 }
 
-// Sahna ustidagi qizil ogohlantirish
+// The red alert over the scene
 function AlertBanner() {
   const agents = useOffice((s) => s.agents);
   const select = useOffice((s) => s.select);
@@ -562,7 +562,7 @@ function Lights() {
         shadow-camera-bottom={-half}
         shadow-camera-far={half * 4}
       />
-      {/* oy nuri */}
+      {/* moonlight */}
       <directionalLight position={[-12, 24, -10]} intensity={sky.moonI} color="#9fb6ff" />
     </>
   );
@@ -576,13 +576,13 @@ export default function App() {
   useEffect(() => {
     startSun();
     if (replayUrl()) return;
-    // jamoa: loyiha sozlamasi yoki .claude/agents (server ishlayotgan bo'lsa)
+    // the team: from the project's config or .claude/agents (when the server is running)
     resolveServer().then((base) => fetch(`${base}/team`, { signal: AbortSignal.timeout(1500) }))
       .then((r) => r.json())
       .then((j) => {
         if (Array.isArray(j.team) && j.team.length) useOffice.getState().setTeam(j.team, { replace: true });
         if (j.project) useOffice.setState({ project: j.project });
-        if (j.severity) useOffice.getState().setServerSeverity(j.severity); // .agent-office.json standartlari
+        if (j.severity) useOffice.getState().setServerSeverity(j.severity); // the defaults of .agent-office.json
         if (Array.isArray(j.actions)) useOffice.getState().setActions(j.actions);
       })
       .catch(() => {});

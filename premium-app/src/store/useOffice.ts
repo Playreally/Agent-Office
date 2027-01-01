@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { AgentDataAdapter, OfficeSnapshot } from '../core/adapter';
-import type { Agent, AgentId, Lang, LogEntry, Message, OfficeEvent, Project, Task } from '../core/types';
+import type { Agent, AgentId, LogEntry, Message, OfficeEvent, Project, Task } from '../core/types';
 import { uid } from '../core/types';
 import { initialAgents } from '../core/agents';
 import { SimulationAdapter } from '../core/simulation/SimulationAdapter';
@@ -8,7 +8,6 @@ import { PluginAdapter, replayUrl } from '../core/plugin/PluginAdapter';
 
 /** Served by the Agent Office plugin (or replaying a recording): show its live Claude Code events by default. */
 export const IN_PLUGIN = location.pathname.startsWith('/premium') || !!replayUrl();
-import { detectLang } from '../core/simulation/dialogue';
 
 export type ViewMode = 'overview' | 'life';
 export type CameraStyle = 'third' | 'first';
@@ -50,7 +49,6 @@ interface OfficeState extends OfficeSnapshot {
 
   setSpeed(x: number): void;
   setRunning(r: boolean): void;
-  setLang(l: Lang): void;
   setMode(m: ViewMode): void;
   setCameraStyle(c: CameraStyle): void;
   goPreset(p: CameraPreset): void;
@@ -68,11 +66,11 @@ interface OfficeState extends OfficeSnapshot {
 const MAX_LOGS = 500;
 const MAX_MESSAGES = 400;
 
-function speak(text: string, lang: Lang) {
+function speak(text: string) {
   if (!('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(text.replace(/[✅"]/g, ''));
-  u.lang = lang === 'uz' ? 'uz-UZ' : 'en-US';
-  const voice = speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(lang === 'uz' ? 'uz' : 'en'));
+  u.lang = 'en-US';
+  const voice = speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith('en'));
   if (voice) u.voice = voice;
   u.rate = 1.05;
   speechSynthesis.cancel();
@@ -87,7 +85,7 @@ export const useOffice = create<OfficeState>((set, get) => {
     emit: (ev: OfficeEvent) => get().dispatch(ev),
     getState: (): OfficeSnapshot => {
       const s = get();
-      return { agents: s.agents, tasks: s.tasks, projects: s.projects, messages: s.messages, logs: s.logs, activeProjectId: s.activeProjectId, lang: s.lang };
+      return { agents: s.agents, tasks: s.tasks, projects: s.projects, messages: s.messages, logs: s.logs, activeProjectId: s.activeProjectId };
     },
   };
 
@@ -104,7 +102,6 @@ export const useOffice = create<OfficeState>((set, get) => {
 
   return {
     ...blank(),
-    lang: 'en',
     adapter,
     source: start,
     liveStatus: IN_PLUGIN ? 'connecting' : null,
@@ -168,23 +165,21 @@ export const useOffice = create<OfficeState>((set, get) => {
 
     async ask(agent, text) {
       const s = get();
-      const lang = detectLang(text, s.lang);
       const q: Message = { id: uid('msg'), ts: Date.now(), from: 'user', to: agent, text, channel: 'direct' };
       set({ messages: [...s.messages, q], chatPending: true });
       get().dispatch({ type: 'agent.patch', id: agent, patch: { speaking: false } });
-      const answer = await s.adapter.ask(agent, text, lang);
+      const answer = await s.adapter.ask(agent, text);
       const a: Message = { id: uid('msg'), ts: Date.now(), from: agent, to: 'user', text: answer, channel: 'direct' };
       set((st) => ({ messages: [...st.messages, a], chatPending: false }));
       get().dispatch({ type: 'agent.patch', id: agent, patch: { speaking: true } });
       const done = () => get().dispatch({ type: 'agent.patch', id: agent, patch: { speaking: false } });
-      const u = get().voiceOn ? speak(answer, lang) : undefined;
+      const u = get().voiceOn ? speak(answer) : undefined;
       if (u) u.onend = done;
       else setTimeout(done, 1800);
     },
 
     setSpeed(x) { get().adapter.setSpeed?.(x); set({ speed: x }); },
     setRunning(r) { get().adapter.setRunning?.(r); set({ running: r }); },
-    setLang(l) { set({ lang: l }); },
     setMode(m) { set({ mode: m, menuOpen: false, hint: null, modal: null, dashboardOpen: m === 'overview' }); },
     setCameraStyle(c) { set({ cameraStyle: c }); },
     goPreset(p) { set((s) => ({ preset: p, presetNonce: s.presetNonce + 1 })); },

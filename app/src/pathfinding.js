@@ -1,4 +1,4 @@
-// A* yo'l topish: 8 yo'nalish, burchakni kesib o'tmaydi. L — joriy ofis rejasi.
+// A* path finding: 8 directions, never cutting a corner. L is the current office plan.
 const DIRS = [
   [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
   [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2],
@@ -12,13 +12,13 @@ export function findPath(L, start, goal) {
   const { W, isFree } = L;
   const key = (x, z) => z * W + x;
   let s = [Math.round(start[0]), Math.round(start[1])];
-  // boshlang'ich katak band bo'lsa (masalan divan), eng yaqin bo'sh qo'shnidan boshlaymiz
+  // when the starting cell is taken (a sofa, say), start from the nearest free neighbour
   if (!isFree(...s)) {
     const n = DIRS.map(([dx, dz]) => [s[0] + dx, s[1] + dz]).find((c) => isFree(...c));
     if (n) s = n;
   }
   if (s[0] === goal[0] && s[1] === goal[1]) return [goal];
-  // maqsad band va unga hech bir qo'shnidan kirib bo'lmasa — eng yaqin bo'sh qo'shni maqsad bo'ladi
+  // when the goal is taken and cannot be entered from any neighbour, the nearest free neighbour becomes the goal
   const open = [{ c: s, f: h(s, goal) }];
   const g = new Map([[key(...s), 0]]);
   const came = new Map();
@@ -40,7 +40,7 @@ export function findPath(L, start, goal) {
       const isGoal = n[0] === goal[0] && n[1] === goal[1];
       if (!isFree(...n) && !isGoal) continue;
       if (dx && dz && (!isFree(c[0] + dx, c[1]) || !isFree(c[0], c[1] + dz))) {
-        // band maqsadga (divan, stul) diagonal kirishga ruxsat — burchakdagi to'siq maqsadning o'zi bo'lsa
+        // a taken goal (a sofa, a chair) may be entered diagonally when the obstacle at the corner is the goal itself
         if (!isGoal) continue;
       }
       const nk = key(...n);
@@ -52,7 +52,7 @@ export function findPath(L, start, goal) {
       }
     }
   }
-  // yetib bo'lmadi: eng yaqin nuqtagacha, keyin maqsadga
+  // could not be reached: go to the nearest point, then to the goal
   const p = best === s ? [] : trace(came, best, key);
   p.push(goal);
   return p;

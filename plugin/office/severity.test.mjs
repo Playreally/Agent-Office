@@ -46,12 +46,12 @@ const cases = [
 ];
 
 for (const [line, want] of cases) {
-  test(`${want.padEnd(8)} ← ${line.slice(0, 70) || '(bo\'sh)'}`, () => {
+  test(`${want.padEnd(8)} ← ${line.slice(0, 70) || '(empty)'}`, () => {
     assert.equal(severityOf(line), want);
   });
 }
 
-test('eski level maydoni moslashuvi', () => {
+test('the old level field maps from the levels', () => {
   assert.equal(legacyLevel('info'), 'info');
   assert.equal(legacyLevel('minor'), 'warn');
   assert.equal(legacyLevel('moderate'), 'error');
@@ -59,13 +59,13 @@ test('eski level maydoni moslashuvi', () => {
   assert.equal(legacyLevel('critical'), 'error');
 });
 
-test('normalize: vaqt, raqam va uuid olib tashlanadi', () => {
+test('normalize: times, numbers and uuids are removed', () => {
   const a = normalize('2026-11-12 10:00:01 FATAL: conn 17 failed id=3f1c2a9e-1111-2222-3333-444455556666');
   const b = normalize('2026-11-12 10:05:44 FATAL: conn 99 failed id=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee');
   assert.equal(a, b);
 });
 
-test('takrorlanish: bir xil qator 5 marta → bir daraja yuqori', () => {
+test('repeats: the same line 5 times → one level higher', () => {
   let t = 0;
   const r = new Repeats({ now: () => t });
   const line = (i) => `2026-11-12 10:00:${String(i).padStart(2, '0')} WARNING slow query took ${100 + i}ms`;
@@ -73,10 +73,10 @@ test('takrorlanish: bir xil qator 5 marta → bir daraja yuqori', () => {
   for (let i = 0; i < 5; i++) { t += 10_000; out.push(r.see('db', line(i), severityOf(line(i)))); }
   assert.deepEqual(out.map((o) => o.severity), ['minor', 'minor', 'minor', 'minor', 'moderate']);
   assert.equal(out[4].count, 5);
-  assert.equal(new Set(out.map((o) => o.key)).size, 1, 'hammasi bitta guruh');
+  assert.equal(new Set(out.map((o) => o.key)).size, 1, 'all in one group');
 });
 
-test('takrorlanish: postgres FATAL har 10 soniyada → critical bo\'lib qoladi (yuqorisi yo\'q)', () => {
+test('repeats: a postgres FATAL every 10 seconds → stays critical (there is nothing higher)', () => {
   let t = 0;
   const r = new Repeats({ now: () => t });
   let last;
@@ -85,7 +85,7 @@ test('takrorlanish: postgres FATAL har 10 soniyada → critical bo\'lib qoladi (
   assert.equal(last.count, 8);
 });
 
-test('takrorlanish: 2 daqiqadan keyin hisob qaytadan', () => {
+test('repeats: after 2 minutes the count starts over', () => {
   let t = 0;
   const r = new Repeats({ now: () => t });
   for (let i = 0; i < 4; i++) { t += 10_000; r.see('a', 'ERROR x', 'moderate'); }
@@ -93,7 +93,7 @@ test('takrorlanish: 2 daqiqadan keyin hisob qaytadan', () => {
   assert.equal(r.see('a', 'ERROR x', 'moderate').severity, 'moderate');
 });
 
-test('takrorlanish: info hech qachon ko\'tarilmaydi', () => {
+test('repeats: info is never raised', () => {
   let t = 0;
   const r = new Repeats({ now: () => t });
   let last;
@@ -101,7 +101,7 @@ test('takrorlanish: info hech qachon ko\'tarilmaydi', () => {
   assert.equal(last.severity, 'info');
 });
 
-test('docker holatlari', () => {
+test('docker states', () => {
   assert.equal(serviceSeverity('up'), 'info');
   assert.equal(serviceSeverity('unhealthy'), 'major');
   assert.equal(serviceSeverity('down', { exitCode: 1 }), 'critical');
@@ -110,7 +110,7 @@ test('docker holatlari', () => {
   assert.equal(serviceSeverity('restarting', { restarts: 3 }), 'critical');
 });
 
-test('restart: 3 daqiqada 3 marta', () => {
+test('restart: 3 times in 3 minutes', () => {
   let t = 0;
   const rt = new RestartTracker({ now: () => t });
   rt.note('api'); t += 30_000; rt.note('api'); t += 30_000;
@@ -119,7 +119,7 @@ test('restart: 3 daqiqada 3 marta', () => {
   assert.equal(rt.count('api'), 0);
 });
 
-test('.agent-office.json qoidalari: critical va ignore', () => {
+test('.agent-office.json rules: critical and ignore', () => {
   const c = compileRules({ critical: ['payment gateway down'], ignore: ['/api/extension/commands/next'] });
   assert.equal(severityOf('WARN payment gateway down', c), 'critical');
   assert.equal(severityOf('GET /api/extension/commands/next 500', c), null);
@@ -127,7 +127,7 @@ test('.agent-office.json qoidalari: critical va ignore', () => {
   assert.equal(severityOf('GET /api/other 500', c), 'moderate');
 });
 
-test('sozlamalar: standart va noto\'g\'ri qiymatlar', () => {
+test('settings: the defaults and wrong values', () => {
   assert.deepEqual(settingsFrom({}), { panicAt: 'major', sound: 'critical', colorMode: 'status', feedMin: 'info' });
   assert.deepEqual(settingsFrom({ severity: { panicAt: 'minor', sound: 'off', colorMode: 'red', feedMin: 'minor' } }),
     { panicAt: 'minor', sound: 'off', colorMode: 'red', feedMin: 'minor' });

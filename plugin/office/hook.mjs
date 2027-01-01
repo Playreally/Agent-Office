@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// Claude Code har bir hodisada shu skriptni chaqiradi (stdin'da JSON).
-// Hodisani ofis serveriga yuboradi. Hech qachon xato bilan chiqmaydi va
-// ~1 soniyadan ortiq kutmaydi, shuning uchun Claude sekinlashmaydi.
+// Claude Code calls this script on every event (JSON on stdin).
+// It sends the event to the office server. It never exits with an error and
+// never waits more than about 1 second, so Claude is not slowed down.
 import { post, trim } from './common.mjs';
 import { severityOf, legacyLevel, maxSev } from './severity.mjs';
 import { ensureServer } from './ctl.mjs';
 import { fromCodex, fileMemo } from './codex.mjs';
 
-// `--codex` bilan chaqirilsa (hooks/codex.json), Codex CLI hodisalarini qabul qiladi.
-// stdout doim bo'sh qoladi: Codex SessionStart / UserPromptSubmit chiqishini modelga qo'shadi (token sarflanardi).
+// Called with `--codex` (hooks/codex.json), it takes Codex CLI's events.
+// stdout always stays empty: Codex adds the output of SessionStart / UserPromptSubmit to the model (it would cost tokens).
 const CODEX = process.argv.includes('--codex');
 
 const slimInput = (input) => {
@@ -21,7 +21,7 @@ const slimInput = (input) => {
   return out;
 };
 
-// Bash natijasida xato bormi (PostToolUse — buyruq ishladi, lekin stderr'da xato bo'lishi mumkin)
+// Is there an error in Bash's result (PostToolUse: the command ran, but stderr may hold an error)
 const bashTrouble = (resp) => {
   if (!resp || typeof resp !== 'object') return undefined;
   const err = typeof resp.stderr === 'string' ? resp.stderr.trim() : '';
@@ -41,7 +41,7 @@ process.stdin.on('end', async () => {
     }
 
     if (CODEX) {
-      // Codex CLI: hodisalar ofis tushunadigan (Claude bilan bir xil) ko'rinishga o'giriladi
+      // Codex CLI: its events are turned into the shape the office understands (the same as Claude's)
       const evs = fromCodex(e, fileMemo());
       for (const ev of evs) {
         if (!ev.stderr) continue;
@@ -76,13 +76,13 @@ process.stdin.on('end', async () => {
       ev.stderr_level = legacyLevel(s);
     }
     if (hook === 'PostToolUseFailure') {
-      // muvaffaqiyatsiz tool → o'rtacha; Bash buyrug'i non-zero exit → katta; xato matni yuqoriroq bo'lsa — o'sha
+      // a failed tool → moderate; a Bash command with a non-zero exit → major; a higher level in the error text wins
       const base = e.tool_name === 'Bash' && /^Exit code [1-9]/.test(String(e.error || '')) ? 'major' : 'moderate';
       const fromText = severityOf(String(e.error || '').split('\n').slice(1).join('\n')) ?? 'info';
       ev.severity = maxSev(base, fromText);
     }
     if (hook === 'StopFailure') ev.severity = 'major';
     await post(ev);
-  } catch {} // ofis yopiq yoki kirish buzuq: Claude ishlayveradi
+  } catch {} // the office is closed or the input is broken: Claude carries on
   process.exit(0);
 });

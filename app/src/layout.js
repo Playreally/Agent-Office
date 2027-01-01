@@ -1,19 +1,19 @@
-// Ofis rejasi generatori. Jamoa (rollar ro'yxati) berilsa, har bir rol uchun alohida xona yasaydi.
-import { tr } from './i18n.js';
-// Xonalar "slot"larga joylashadi va faqat oxiriga qo'shiladi, shuning uchun yangi agent kelganda
-// bino o'ngga kengayadi, mavjud xonalar esa joyidan siljimaydi.
+// Builds the office plan. Given a team (a list of roles), it makes a room for each role.
+import { tr } from './text.js';
+// Rooms go into "slots" and are only ever added at the end, so when a new agent arrives
+// the building grows to the right and the rooms that exist do not move.
 //
-//   ustki qator:  [Manager] [rol1] [rol2] [rol4] ...
-//   koridor       ======== kirish eshigi chapda ========
-//   pastki qator: [Dam olish] [Majlis] [rol3] [rol5] ...
+//   top row:      [Manager] [role1] [role2] [role4] ...
+//   corridor      ===== the entrance is on the left =====
+//   bottom row:   [Lounge] [Meeting] [role3] [role5] ...
 
-export const COL = 11; // bitta xona eni (10 katak ichki + 1 devor)
+export const COL = 11; // the width of one room (10 cells inside + 1 wall)
 export const H = 22;
 const TOP = { z0: 1, z1: 7, deskZ: 3 };
 const BOTTOM = { z0: 14, z1: 20, deskZ: 17 };
 export const ENTRANCE = [[0, 10], [0, 11]];
 
-// Rol nomidan xona turi
+// The kind of room, from the role's name
 export function kindOf(id = '') {
   const n = id.toLowerCase();
   if (/flutter|mobile|ios|android|dart|react-?native|expo|kotlin|swift/.test(n)) return 'mobile';
@@ -46,13 +46,13 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const SPECIAL = { devops: 'DevOps', ios: 'iOS', ml: 'ML', ai: 'AI', qa: 'QA', ui: 'UI', ux: 'UX', sre: 'SRE', api: 'API', dba: 'DBA' };
 export const prettyName = (id) => id.split(/[-_ ]/).map((w) => SPECIAL[w.toLowerCase()] ?? cap(w)).join(' ');
 
-// slot raqami -> [ustun, qator]
+// slot number -> [column, row]
 function slotPos(i) {
   if (i === 0) return [0, 'top'];
   if (i === 1) return [0, 'bottom'];
   if (i === 2) return [1, 'bottom'];
   const k = i - 3; // 0,1,2,3...
-  // rol1: ustun1 ust, rol2: ustun2 ust, rol3: ustun2 past, rol4: ustun3 ust, rol5: ustun3 past...
+  // role1: column 1 top, role2: column 2 top, role3: column 2 bottom, role4: column 3 top, role5: column 3 bottom...
   if (k === 0) return [1, 'top'];
   const col = 2 + Math.floor((k - 1) / 2);
   return [col, (k - 1) % 2 === 0 ? 'top' : 'bottom'];
@@ -65,7 +65,7 @@ export function buildLayout(team) {
     ...roles.map((r) => ({ kind: r.kind || kindOf(r.id), id: r.id, name: r.name || prettyName(r.id), role: true }))];
   const placed = slots.map((s, i) => ({ ...s, pos: slotPos(i) }));
   const cols = Math.max(2, ...placed.map((s) => s.pos[0] + 1));
-  // bo'sh qolgan slotlar — yashil zona
+  // slots left empty are a green area
   for (let c = 0; c < cols; c++) for (const row of ['top', 'bottom']) {
     if (!placed.some((s) => s.pos[0] === c && s.pos[1] === row)) placed.push({ kind: 'garden', id: `garden-${c}`, name: tr('Green zone'), pos: [c, row] });
   }
@@ -79,10 +79,10 @@ export function buildLayout(team) {
   const wall = (x, z) => { block(x, z); const k = z * W + x; if (!wallSet.has(k)) { wallSet.add(k); walls.push([x, z]); } };
   const toWorld = ([x, z]) => [x - W / 2 + 0.5, z - H / 2 + 0.5];
 
-  // tashqi devorlar (chapda kirish eshigi)
+  // the outer walls (the entrance is on the left)
   for (let x = 0; x < W; x++) { wall(x, 0); wall(x, H - 1); }
   for (let z = 1; z < H - 1; z++) { if (!ENTRANCE.some(([, ez]) => ez === z)) wall(0, z); wall(W - 1, z); }
-  // xonalar orasidagi devorlar
+  // the walls between rooms
   for (let c = 1; c < cols; c++) {
     const x = c * COL;
     for (let z = 1; z < 8; z++) wall(x, z);
@@ -154,7 +154,7 @@ export function buildLayout(team) {
       add('bench', [[x0 + 4, T ? 3 : 17], [x0 + 5, T ? 3 : 17]]);
       if (T) windows.push(['top', x0 + 4.5]);
     } else {
-      // ish xonasi: 3 ta stol (asosiy + 2 zaxira)
+      // a work room: 3 desks (the main one + 2 spare)
       const dz = R.deskZ;
       [2, 5, 8].forEach((dx, i) => {
         desks[i === 0 ? s.id : `${s.id}#${i + 1}`] = { desk: [x0 + dx, dz], seat: [x0 + dx, dz + 1], room: s.id };
@@ -164,13 +164,13 @@ export function buildLayout(team) {
     }
   }
 
-  // ichki gorizontal devorlar (eshik joylari ochiq)
+  // the inner horizontal walls (open where the doors are)
   for (let x = 1; x < W - 1; x++) {
     if (!doorsTop.has(x)) wall(x, 8);
     if (!doorsBottom.has(x)) wall(x, 13);
   }
 
-  // koridor
+  // the corridor
   const corridor = { id: 'corridor', kind: 'corridor', name: '', x: [1, W - 2], z: [9, 12] };
   rooms.push(corridor);
   add('waterCooler', [[1, 12]]);
@@ -184,7 +184,7 @@ export function buildLayout(team) {
   if (placed.some((s) => s.pos[0] === cols - 1 && s.pos[1] === 'top')) windows.push(['right', 2.6], ['right', 5.4]);
   if (placed.some((s) => s.pos[0] === cols - 1 && s.pos[1] === 'bottom')) windows.push(['right', 16.4], ['right', 19.0]);
 
-  // devor segmentlari (vizual)
+  // wall segments (for drawing)
   const isWall = (x, z) => inB(x, z) && wallSet.has(z * W + x);
   const wallSegments = [];
   for (let z = 0; z < H; z++) {
@@ -212,13 +212,13 @@ export function buildLayout(team) {
   };
 }
 
-// Rol turiga qarab xona jihozlari
+// A room's furniture, by the kind of role
 function furnishWork(kind, x0, T, add, plant, windows, id) {
-  const back = T ? 1 : 14; // kameradan uzoq qator (devor tomonda)
+  const back = T ? 1 : 14; // the row far from the camera (by the wall)
   const side = T ? [5, 6, 7] : [15, 16, 19];
   plant(x0, T ? 1 : 20);
   if (T) plant(x0 + 9, 7); else plant(x0 + 9, 14);
-  const wallItems = []; // ustki xonalarda orqa devorga osiladiganlar
+  const wallItems = []; // in the top rooms, what hangs on the back wall
 
   switch (kind) {
     case 'devops':

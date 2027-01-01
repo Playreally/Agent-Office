@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// Build natijasi to'g'ridan-to'g'ri plugin ichiga tushadi: plugin/ui
+// The build goes straight into the plugin: plugin/ui
 export default defineConfig({
   plugins: [react()],
   base: './',

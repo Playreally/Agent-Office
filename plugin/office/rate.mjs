@@ -1,5 +1,5 @@
-// Log oqimi ofisni ko'mib yubormasligi uchun: oddiy qatorlar manba boshiga
-// soniyasiga ko'pi bilan 4 ta, xatolar soniyasiga 3 ta (ulardan keyingilari sanaladi).
+// So a stream of logs does not bury the office: ordinary lines are limited, per source,
+// to 4 a second and errors to 3 a second (the ones after that are counted).
 export class RateLimit {
   constructor(info = 4, err = 3) { this.max = { info, warn: info, error: err }; this.b = new Map(); }
   allow(source, level) {

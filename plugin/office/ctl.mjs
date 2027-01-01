@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Serverni boshqarish:
-//   node ctl.mjs start [loyiha] [--open]   serverni yoqadi (kerak bo'lsa), manzilni chiqaradi
-//   node ctl.mjs stop                      to'xtatadi
-//   node ctl.mjs status                    holat
-//   node ctl.mjs open                      brauzerda ochadi
-//   node ctl.mjs doctor                    nima uchun ochilmayotganini tekshiradi
+// Controls the server:
+//   node ctl.mjs start [project] [--open]  starts the server (if needed) and prints its address
+//   node ctl.mjs stop                      stops it
+//   node ctl.mjs status                    its state
+//   node ctl.mjs open                      opens it in the browser
+//   node ctl.mjs doctor                    checks why it does not open
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
@@ -20,11 +20,11 @@ export async function ensureServer(projectDir, waitMs = 4000) {
   const child = spawn(process.execPath, [path.join(HERE, 'server.mjs')], {
     cwd: projectDir,
     detached: true,
-    windowsHide: true, // Windows'da konsol oynasi ochilmasin
+    windowsHide: true, // no console window on Windows
     stdio: ['ignore', out, out],
     env: { ...process.env, AGENT_OFFICE_PROJECT: projectDir },
   });
-  // spawn xatosi (masalan noto'g'ri papka) jarayonni yiqitmasin
+  // a spawn error (a wrong folder, say) must not bring the process down
   let spawnError = null;
   child.on('error', (e) => { spawnError = e; });
   child.unref();
@@ -50,7 +50,7 @@ export function openBrowser(url) {
 
 const tail = (file, n = 15) => { try { return fs.readFileSync(file, 'utf8').trim().split('\n').slice(-n); } catch { return []; } };
 
-// Port bo'shmi: free | in-use | reserved (EACCES) | <xato kodi>
+// Is the port free: free | in-use | reserved (EACCES) | <error code>
 function checkPort(port, host = '127.0.0.1') {
   return new Promise((resolve) => {
     const s = net.createServer();

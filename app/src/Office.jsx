@@ -5,7 +5,7 @@ import { useOffice } from './store.js';
 import { SEV, visibleSev } from './severity.js';
 import Decor from './Details.jsx';
 import Windows from './Windows.jsx';
-import { tr } from './i18n.js';
+import { tr } from './text.js';
 
 export const C = {
   wall: '#f3eee6', cap: '#3a3f48', glass: '#d6ebf7', frame: '#565e6a', deskTop: '#f4f1ec', metal: '#2a2e35',
@@ -13,7 +13,7 @@ export const C = {
 };
 const center = (a, b) => (a + b) / 2;
 
-// ---------- Teksturalar ----------
+// ---------- Textures ----------
 function useWoodTexture(W, H) {
   const tex = useMemo(() => {
     const c = document.createElement('canvas');
@@ -46,7 +46,7 @@ function useWoodTexture(W, H) {
   return tex;
 }
 
-// Monitor ekranidagi terminal: agentning oxirgi loglari
+// The terminal on a monitor's screen: the agent's latest log lines
 function useTerminal(agent, enabled, sevFill) {
   const canvas = useMemo(() => { const c = document.createElement('canvas'); c.width = 512; c.height = 300; return c; }, []);
   const tex = useMemo(() => { const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }, [canvas]);
@@ -76,7 +76,7 @@ function useTerminal(agent, enabled, sevFill) {
   return tex;
 }
 
-// ---------- Devorlar ----------
+// ---------- Walls ----------
 function Walls({ L }) {
   return L.wallSegments.map((s, i) => {
     const len = s.b - s.a + 1;
@@ -111,7 +111,7 @@ function Walls({ L }) {
   });
 }
 
-// ---------- Pollar ----------
+// ---------- Floors ----------
 function Floors({ L }) {
   const wood = useWoodTexture(L.W, L.H);
   const theme = useOffice((s) => (s.sky.lamps > 0.5 ? 'night' : 'day'));
@@ -149,7 +149,7 @@ function Floors({ L }) {
   );
 }
 
-// ---------- Ish stoli ----------
+// ---------- Desk ----------
 function Monitor({ x, rotY = 0, on, color, night, map }) {
   return (
     <group position={[x, 0, -0.22]} rotation-y={rotY}>
@@ -227,7 +227,7 @@ function Desk({ L, id, desk, seat }) {
   );
 }
 
-// ---------- Majlis xonasi ----------
+// ---------- Meeting room ----------
 function Meeting({ L }) {
   const night = useOffice((s) => s.sky.lamps > 0.5);
   const m = L.meeting;
@@ -260,7 +260,7 @@ function Meeting({ L }) {
   );
 }
 
-// ---------- Dam olish xonasi ----------
+// ---------- Lounge ----------
 function Lounge({ L }) {
   const night = useOffice((s) => s.sky.lamps > 0.5);
   const lo = L.lounge;

@@ -13,7 +13,7 @@ Watch them work, see your containers fail, walk in and read their screens.
 ![Windows · macOS · Linux](https://img.shields.io/badge/Windows%20·%20macOS%20·%20Linux-supported-2f9e64)
 ![License MIT](https://img.shields.io/badge/license-MIT-7c4dff)
 
-[Documentation](https://general009.github.io/Agent-Office/) · [Install](#install) · [Codex CLI](#use-with-codex-cli) · [O‘zbekcha](#ozbekcha)
+[Documentation](https://general009.github.io/Agent-Office/) · [Install](#install) · [Codex CLI](#use-with-codex-cli)
 
 <img src="docs/office.png" alt="Top view of the 3D office with Manager, Flutter, Backend, QA, DevOps and ML rooms" width="100%">
 
@@ -31,7 +31,7 @@ Watch them work, see your containers fail, walk in and read their screens.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/severity.png" alt="Agents coloured by error severity, with the Xatolar settings open"><br><sub>Error severity: settings and colours by level</sub></td>
+<td width="50%"><img src="docs/severity.png" alt="Agents coloured by error severity, with the Errors settings open"><br><sub>Error severity: settings and colours by level</sub></td>
 <td width="50%"><img src="docs/terminal.png" alt="Boss mode with an agent's terminal open"><br><sub>Boss mode: reading the backend agent's terminal</sub></td>
 </tr>
 <tr>
@@ -77,7 +77,7 @@ cd Agent-Office
 node plugin/office/ctl.mjs start
 ```
 
-Open `http://127.0.0.1:4777`. **Simulation** mode runs a pretend team with staged errors and container crashes. Type `flutter` into the "+ xodim" field to watch a new room being built. Stop it with `node plugin/office/ctl.mjs stop`.
+Open `http://127.0.0.1:4777`. **Simulation** mode runs a pretend team with staged errors and container crashes. Type `flutter` into the "+ teammate" field to watch a new room being built. Stop it with `node plugin/office/ctl.mjs stop`.
 
 ## Use with Codex CLI
 
@@ -193,14 +193,14 @@ The server grades every line before the office sees it. The rules are in `plugin
 
 ### Settings
 
-Open **Xatolar** in the office panel:
+Open **Errors** in the office panel:
 
 | Setting | Options | Default |
 |---|---|---|
-| Panic threshold (*Panika chegarasi*) | Minor · Moderate · Major · Critical — from this level the agent panics: red light, siren, lounge | Major |
-| Colour mode (*Rang rejimi*) | **By status** — bubbles, desk lamp, monitor, Services and Events in the level's colour · **Red only** — like before: red from the threshold, nothing below | By status |
-| Sound (*Ovoz*) | Off · Major · Critical | Critical |
-| Events feed (*Hodisalar lentasi*) | All · Minor+ · Moderate+ · Major+ — hide lower levels | All |
+| Panic threshold | Minor · Moderate · Major · Critical — from this level the agent panics: red light, siren, lounge | Major |
+| Colour mode | **By status** — bubbles, desk lamp, monitor, Services and Events in the level's colour · **Red only** — like before: red from the threshold, nothing below | By status |
+| Sound | Off · Major · Critical | Critical |
+| Events feed | All · Minor+ · Moderate+ · Major+ — hide lower levels | All |
 
 Your choice is saved in this browser. A project can set its own defaults and rules in `.agent-office.json`:
 
@@ -266,7 +266,7 @@ The team comes from `team` in this file, otherwise from your project's `.claude/
 
 ### Location and the sky
 
-The office asks the browser for your location; if you decline it uses your IP's city ([ipapi.co](https://ipapi.co), [ipwho.is](https://ipwho.is)). Sunrise and sunset come from [sunrise-sunset.org](https://sunrise-sunset.org/api), and the sun's height is computed locally every 30 seconds. Pick **Kun** (day) or **Tun** (night) in the panel and no location is used at all. Nothing else leaves your machine.
+The office asks the browser for your location; if you decline it uses your IP's city ([ipapi.co](https://ipapi.co), [ipwho.is](https://ipwho.is)). Sunrise and sunset come from [sunrise-sunset.org](https://sunrise-sunset.org/api), and the sun's height is computed locally every 30 seconds. Pick **Day** or **Night** in the panel and no location is used at all. Nothing else leaves your machine.
 
 ### Who can talk to the server
 
@@ -274,7 +274,7 @@ The server listens on loopback only, and it answers only pages opened from this 
 
 ## Troubleshooting
 
-**The office doesn't open / the panel says "Server topilmadi".**
+**The office doesn't open / the panel says "Server not found".**
 Run `/agent-office:doctor` in Claude (or `node plugin/office/ctl.mjs doctor`). It checks which address answers, whether port 4777 is free, taken or reserved by Windows, shows the server log and tells you what to do.
 
 The server is built to find a working address by itself: it listens on `127.0.0.1` (also `[::1]`), and if port 4777 is taken by another program or reserved by Windows (Hyper-V, WSL and Docker reserve port ranges) it moves to 4778, 4779 … 4790, then any free port. The address it picked is saved in `<temp>/agent-office/server.json`, and the hooks, commands and the browser page find it from there. `/agent-office:office` always prints the address in use plus an alternative (`localhost`).
@@ -329,22 +329,6 @@ node --test ../test/codex.test.mjs ../plugin/office/severity.test.mjs   # adapte
 Load your working copy without a marketplace: `claude --plugin-dir ./plugin`.
 
 To publish the documentation site, enable GitHub Pages: **Settings → Pages → Deploy from a branch → `main` / `/docs`**.
-
----
-
-## O‘zbekcha
-
-Claude Code (va Codex CLI) uchun plugin: har bir sub-agentning 3D ofisda o‘z stoli va xonasi bor.
-
-- **O‘rnatish:** Claude Code ichida `/plugin install agent-office --marketplace GENERAL009/Agent-Office`. Faqat Node.js 18+ kerak.
-- **Ochish:** `/agent-office:office` — ofisni brauzerda o‘zi ochadi, panelda **Live** ni tanlang. Port band bo‘lsa, server o‘zi keyingi bo‘sh portni oladi.
-- **Ochilmasa:** `/agent-office:doctor` — sababini (port, manzil, server logi) aniqlab, nima qilishni aytadi.
-- **Jamoa:** `/agent-office:setup` — Claude loyihangizni o‘qib, har bir yo‘nalish uchun agent yaratadi, ofis har biriga xona quradi.
-- **Xatolik darajalari:** har bir xato *mayda* (sariq), *o‘rtacha* (olovrang), *katta* (qizil) yoki *kritik* (qonli qizil) deb baholanadi. Panelning **Xatolar** bo‘limida qaysi darajadan agent panika qilishi (qizil chiroq, sirena, dam olish xonasi), rang rejimi, ovoz va lentada nimani yashirish tanlanadi. Takrorlangan xato bitta qatorga guruhlanadi (×12) va bir daraja ko‘tariladi; 2 daqiqa takrorlanmasa asta pasayadi.
-- **Boshliq rejimi:** <kbd>B</kbd> — WASD bilan yurasiz, stol yonida <kbd>E</kbd> bosib agent terminalini o‘qiysiz.
-- **Osmon:** joylashuvingizdagi haqiqiy quyoshga qarab o‘zgaradi; panelda Kun yoki Tun tanlansa, joylashuv ishlatilmaydi.
-- **Codex CLI:** `codex plugin marketplace add GENERAL009/Agent-Office`, keyin `codex plugin add agent-office@agent-office`. Codex’da bir marta `/hooks` ni ochib, hook’larga ruxsat (trust) bering. Buyruqlar va fayl tahrirlari pufakda ko‘rinadi, sub-agentlar o‘z stoliga yuradi. Claude Code va Codex bir vaqtda ishlasa, har bir agent ustida **CLAUDE** yoki **CODEX** belgisi chiqadi. Model tokeni sarflanmaydi.
-- **Claude’siz sinash:** `node plugin/office/ctl.mjs start`, keyin brauzerda Simulyatsiya rejimi.
 
 ## License
 

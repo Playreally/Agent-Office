@@ -1,8 +1,8 @@
-// Simulyatsiya rejimi: orqasida Claude yo'q. Jamoadagi har bir rol o'z xonasida ishlaydi,
-// vaqti-vaqti bilan xato va konteyner yiqilishi bo'ladi.
+// Simulation mode: no Claude behind it. Each role of the team works in its own room,
+// and now and then there is an error or a container crash.
 import { useOffice } from './store.js';
 import { severityOf } from './severity.js';
-import { tr } from './i18n.js';
+import { tr } from './text.js';
 
 const S = () => useOffice.getState();
 const L = () => S().layout;
@@ -141,7 +141,7 @@ export function startSim() {
 
   const services = () => S().team.map((r) => ({ id: `docker:app-${r.id}-1`, name: `app-${r.id}-1`, kind: 'docker', agent: r.id }));
 
-  // To'rt darajaning hammasi navbat bilan: mayda → o'rtacha → katta → kritik, keyin xizmat nosozliklari
+  // All four levels in turn: minor → moderate → major → critical, then the service failures
   const SAMPLES = [
     ['minor', 'WARNING urllib3 Retrying (Retry(total=2)) after connection broken'],
     ['moderate', '[ERROR/ForkPoolWorker-1] task.failed name=sync.process_queue'],
@@ -163,22 +163,22 @@ export function startSim() {
       if (step < SAMPLES.length && ids.length) {
         const [want, text] = SAMPLES[step];
         const id = pick(ids);
-        const sev = severityOf(text) ?? want; // haqiqiy qoidalar bilan baholanadi
-        // kritik postgres xatosi takrorlanib turadi — bitta guruhlangan yozuv + hisoblagich
+        const sev = severityOf(text) ?? want; // graded by the real rules
+        // the critical postgres error keeps repeating: one grouped line and a counter
         const repeat = sev === 'critical' ? 4 : 1;
         for (let k = 0; k < repeat && alive(); k++) {
           S().alert(id, sev, text, `app-${id}-1`, { key: `sim|${id}|${text}` });
           if (k < repeat - 1) await wait(2500);
         }
       } else if (step === SAMPLES.length) {
-        // unhealthy → katta
+        // unhealthy → major
         const sv = pick(services());
         S().setService({ hook: 'Service', ...sv, state: 'unhealthy', severity: 'major', detail: 'Up (unhealthy)' });
         await wait(rand(12000, 16000));
         if (!alive()) return;
         S().setService({ hook: 'Service', ...sv, state: 'up', severity: 'info', detail: 'Up 1 second' });
       } else {
-        // konteyner yiqildi → kritik (dam olish xonasi)
+        // a container crashed → critical (off to the lounge)
         const sv = pick(services());
         S().setService({ hook: 'Service', ...sv, state: 'down', severity: 'critical', exitCode: 1, detail: 'Exited (1) 1 second ago' });
         S().log(sv.agent, 'FATAL: process crashed', 'critical', sv.name);
@@ -191,7 +191,7 @@ export function startSim() {
     }
   }
 
-  // Jamoaga yangi rol qo'shilsa, uning ishchisi ham ishga tushadi
+  // When a role joins the team, its worker starts too
   const unsub = useOffice.subscribe((s, p) => {
     if (!alive()) { unsub(); return; }
     if (s.team !== p.team) for (const r of s.team) if (!workers.has(r.id)) worker(r.id, 1500);

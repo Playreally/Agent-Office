@@ -1,12 +1,12 @@
-// Xatolik darajalari (severity). Faqat Node standart kutubxonasi.
+// Error levels (severity). Node's standard library only.
 //
 //   info → minor → moderate → major → critical
 //
-// severityOf(line, rules)  — bitta log qatorining darajasi
-// legacyLevel(sev)         — eski `level` maydoni uchun: info | warn | error
-// Repeats                  — bir xil xato 2 daqiqada 5 marta chiqsa, darajani bir pog'ona ko'taradi
-// RestartTracker           — konteyner 3 daqiqada 3+ marta qayta yonsa → critical
-// serviceSeverity(state)   — Docker/terminal holatidan daraja
+// severityOf(line, rules)  — the level of one log line
+// legacyLevel(sev)         — for the old `level` field: info | warn | error
+// Repeats                  — the same error 5 times in 2 minutes raises the level one step
+// RestartTracker           — a container restarting 3+ times in 3 minutes → critical
+// serviceSeverity(state)   — the level from a Docker or terminal state
 
 export const LEVELS = ['info', 'minor', 'moderate', 'major', 'critical'];
 export const rank = (s) => Math.max(0, LEVELS.indexOf(s));
@@ -14,9 +14,9 @@ export const bump = (s) => LEVELS[Math.min(LEVELS.length - 1, rank(s) + 1)];
 export const maxSev = (a, b) => (rank(a) >= rank(b) ? a : b);
 export const legacyLevel = (s) => (s === 'minor' ? 'warn' : rank(s) >= rank('moderate') ? 'error' : 'info');
 
-// ---------- Qoidalar (yuqoridan pastga: birinchi mos kelgani yutadi) ----------
+// ---------- Rules (top to bottom: the first that matches wins) ----------
 
-// Xato emas, garchi "error" so'zi bo'lsa ham
+// Not an error, even though the word "error" is there
 const NOT_ERROR = [
   /\b0 (errors?|failures?|failed)\b/i,
   /\bno (errors?|issues?|problems?) (found|detected)?\b/i,
@@ -36,7 +36,7 @@ const CRITICAL = [
   /\bpassword authentication failed\b|\bInvalidPasswordError\b|\bAccess denied for user\b|\bauthentication failed for user\b/i,
   /\brole\s+"[^"]+"\s+does not exist\b|\bdatabase\s+"[^"]+"\s+does not exist\b/i,
   /\bUnrecoverable error\b|\bkernel panic\b|\bdata corruption\b/i,
-  // bazaga ulanib bo'lmadi (postgres/mysql/mongo/redis portlari yoki nomlari)
+  // could not connect to the database (the ports or names of postgres/mysql/mongo/redis)
   /\bECONNREFUSED\b.*(:5432|:3306|:27017|:6379|postgres|mysql|mongo|redis|database|\bdb\b)/i,
   /(postgres|mysql|mongo|redis|database|\bdb\b).*\b(ECONNREFUSED|connection refused|could not connect|connection to server .* failed)\b/i,
 ];
@@ -82,7 +82,7 @@ export function compileRules(rules = {}) {
   return out;
 }
 
-// Qatorning darajasi. 'ignore' qoidasiga mos kelsa — null (umuman ko'rsatilmaydi).
+// A line's level. null when it matches an 'ignore' rule (it is not shown at all).
 export function severityOf(line, compiled = null) {
   const text = String(line ?? '');
   if (!text.trim()) return 'info';
@@ -107,7 +107,7 @@ export function severityOf(line, compiled = null) {
   return 'info';
 }
 
-// Takrorlanishni aniqlash uchun matnni "qolip"ga keltirish: vaqt, uuid, raqam, hex, yo'l raqamlari olib tashlanadi
+// To spot repeats the text is reduced to a "pattern": times, uuids, numbers, hex and the numbers in paths are removed
 export function normalize(line) {
   return String(line ?? '')
     .replace(/\x1b\[[0-9;]*[A-Za-z]/g, '')
@@ -122,8 +122,8 @@ export function normalize(line) {
     .slice(0, 240);
 }
 
-// Takrorlanish hisoblagichi: bir xil qolip WINDOW ichida THRESHOLD marta → bir pog'ona yuqori.
-// Har bir chiqishda guruh kaliti va hisoblagich qaytariladi (UI bitta qatorni yangilaydi, spam qilmaydi).
+// The counter of repeats: the same pattern THRESHOLD times within WINDOW → one step higher.
+// Every output returns the group's key and its count (the page updates one line instead of flooding).
 export class Repeats {
   constructor({ windowMs = 120_000, threshold = 5, now = () => Date.now() } = {}) {
     this.windowMs = windowMs; this.threshold = threshold; this.now = now; this.map = new Map();
@@ -144,7 +144,7 @@ export class Repeats {
   gc(t) { for (const [k, g] of this.map) if (!g.times.some((x) => t - x < this.windowMs)) this.map.delete(k); }
 }
 
-// Konteyner qayta-qayta yonishi: 3 daqiqada 3+ marta restart → critical
+// A container that keeps restarting: 3+ restarts in 3 minutes → critical
 export class RestartTracker {
   constructor({ windowMs = 180_000, threshold = 3, now = () => Date.now() } = {}) {
     this.windowMs = windowMs; this.threshold = threshold; this.now = now; this.map = new Map();
@@ -162,7 +162,7 @@ export class RestartTracker {
   }
 }
 
-// Xizmat holatidan daraja
+// The level from a service's state
 export function serviceSeverity(state, { restarts = 0, exitCode = null } = {}) {
   switch (state) {
     case 'up': case 'stopped': case 'removed': return 'info';
@@ -173,7 +173,7 @@ export function serviceSeverity(state, { restarts = 0, exitCode = null } = {}) {
   }
 }
 
-// .agent-office.json → severity sozlamalari (standart qiymatlar bilan)
+// .agent-office.json → the severity settings (with their defaults)
 export const DEFAULT_SETTINGS = { panicAt: 'major', sound: 'critical', colorMode: 'status', feedMin: 'info' };
 export function settingsFrom(config) {
   const s = config?.severity || {};
@@ -186,7 +186,7 @@ export function settingsFrom(config) {
   };
 }
 
-// Bitta log qatoridan to'liq natija: daraja (takrorlanishdan keyin), eski level, guruh kaliti
+// The full result for one log line: the level (after repeats), the old level, the group's key
 export function classify(line, { source = '', compiled = null, repeats = null } = {}) {
   const base = severityOf(line, compiled);
   if (base === null) return null;

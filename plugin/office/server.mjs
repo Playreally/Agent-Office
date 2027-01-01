@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Agent Office serveri:
-//  - POST /event      hook'lar, run.mjs va kuzatuvchilardan hodisa qabul qiladi (bitta yoki massiv)
-//  - GET  /events     brauzerga SSE oqimi
-//  - GET  /           tayyor 3D ofis (ui/ papkasi)
-//  - GET  /premium/    premium ofis (ui-premium/), /models/ — foydalanuvchining o'z kompyuterida qurilgan modellar
-//  - GET  /health     holat
-// Qo'shimcha: Docker konteynerlari va log fayllarini kuzatadi.
+// The Agent Office server:
+//  - POST /event      takes events from the hooks, run.mjs and the watchers (one or an array)
+//  - GET  /events     the SSE stream to the browser
+//  - GET  /           the built 3D office (the ui/ folder)
+//  - GET  /premium/   the premium office (ui-premium/); /models/ are the models built on the user's own computer
+//  - GET  /health     its state
+// It also watches Docker containers and log files.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,12 +19,12 @@ import { startFiles } from './watch-files.mjs';
 import { computeTeam, signature } from './team.mjs';
 
 const project = process.env.AGENT_OFFICE_PROJECT || process.cwd();
-const config = loadConfig(project); // o'zgarganda joyida yangilanadi
+const config = loadConfig(project); // updated in place when the file changes
 let team = computeTeam(project, config);
-const sev = makeClassifier(config); // xatolik darajalari va takrorlanish
+const sev = makeClassifier(config); // error levels and repeats
 const clients = new Set();
-const services = new Map(); // id -> oxirgi Service hodisasi
-const recentLogs = []; // yangi ulangan brauzer uchun oxirgi loglar
+const services = new Map(); // id -> the latest Service event
+const recentLogs = []; // the latest logs, for a browser that has just connected
 
 function broadcast(ev) {
   if (ev.hook === 'Service') services.set(ev.id, ev);
@@ -142,10 +142,10 @@ function handler(req, res) {
   res.writeHead(404, CORS).end();
 }
 
-// ---------- Port va manzil tanlash ----------
-// 127.0.0.1 da tinglaymiz (faqat shu kompyuterdan kirish mumkin). Port band (EADDRINUSE)
-// yoki Windows tomonidan zaxiraga olingan (EACCES) bo'lsa — keyingi portga o'tamiz.
-// IPv4 ishlamasa — IPv6 [::1]. Hech biri bo'lmasa — tizim bergan bo'sh port.
+// ---------- Choosing the port and the address ----------
+// It listens on 127.0.0.1 (reachable from this computer only). If the port is taken (EADDRINUSE)
+// or reserved by Windows (EACCES), it moves to the next port.
+// If IPv4 does not work: IPv6 [::1]. If neither: a free port given by the system.
 function tryListen(port, host) {
   return new Promise((resolve) => {
     const srv = http.createServer(handler);
@@ -163,13 +163,13 @@ async function listen() {
       if (r.ok) return { ...r, host, tried };
       tried.push(`${host}:${port} ${r.code}`);
       if (r.code === 'EADDRINUSE') {
-        // shu portda allaqachon Agent Office ishlayaptimi?
+        // is an Agent Office already running on this port?
         const other = await probe(`http://${host.includes(':') ? `[${host}]` : host}:${port}`);
         if (other) return { already: other, tried };
-        break; // keyingi port
+        break; // the next port
       }
-      if (r.code === 'EACCES') break; // zaxiraga olingan port (Windows Hyper-V/WSL) — keyingi port
-      // EADDRNOTAVAIL / EAFNOSUPPORT va boshqalar: shu portda boshqa host'ni sinaymiz
+      if (r.code === 'EACCES') break; // a reserved port (Windows Hyper-V/WSL): the next port
+      // EADDRNOTAVAIL / EAFNOSUPPORT and others: try another host on this port
     }
   }
   return { failed: true, tried };
@@ -190,7 +190,7 @@ listening = {
   port, host, tried: result.tried,
   urls: [`http://${hostUrl}:${port}`, `http://localhost:${port}`],
 };
-// IPv4 bilan birga IPv6 loopback'da ham tinglaymiz (localhost ::1 ga ketsa ham ochilsin)
+// Besides IPv4 it also listens on the IPv6 loopback (so it opens even when localhost goes to ::1)
 if (host === '127.0.0.1') {
   const v6 = await tryListen(port, '::1');
   if (v6.ok) listening.urls.push(`http://[::1]:${port}`);
@@ -206,7 +206,7 @@ console.log(`Agent Office: ${listening.urls[0]}  (also ${listening.urls.slice(1)
 
 setInterval(() => { for (const c of clients) c.write(': ping\n\n'); }, 15_000);
 
-// .agent-office.json yoki .claude/agents o'zgarsa — jamoani qayta o'qib, ofisga yuboramiz (bino o'sadi)
+// When .agent-office.json or .claude/agents changes: the team is read again and sent to the office (the building grows)
 let sig = signature(project);
 setInterval(() => {
   const now = signature(project);
