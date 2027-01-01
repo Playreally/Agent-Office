@@ -340,6 +340,15 @@ The same server may also keep an open conversation with the manager. With `/hq/c
 | `POST /hq/tasks/<id>/approve` `{ number, repo, sha }` | runs CI and merges when it passes on that commit; `unapprove` takes it back |
 | `POST /hq/tasks/<id>/handled` | it no longer waits for you; the PR stays open |
 
+**Answers waiting to be read.** When `GET /hq/board` also says `reads: true`, a finished answer stays unread until you deal with it: a counter in the bar opens the list, a 💬 stands over the desk of whoever answered, the tab's title shows the number, and a soft sound plays for a new one (switched off in the list, or under **System**, for that browser). Each answer can be marked read, followed up, or made into a task for someone else with the answer attached. Opening one does not mark it. The server keeps what was read, so every device agrees; only the signed-in page should be able to change it, never a worker.
+
+| Request | Answer |
+| --- | --- |
+| `GET /hq/board` | as above, with `reads: true`, and `unread: true` in a task whose last answer (at `answered`) was not read. A page in the background asks for `?cached=1`: answer from what is known, without asking GitHub |
+| `POST /hq/read` `{ answers: [{ id, at }] }` | marks these answers, each named by its task and its `answered`; a newer one stays unread |
+| `answer: { task, at }` in `POST /hq/tasks` | the new task gets that answer along, which is then read. Its first turn comes back with `quote: { task, agent, title, text }` |
+| `news` in `chat` of `GET /hq/chat` | the time of the last report of the team that was not on the screen yet, or null: a dot marks the manager. `POST /hq/chat/seen` `{ at }` clears it |
+
 **A change to the schedule, in words.** With `schedule.talk` in `GET /hq/config`, a row and "Add" open a conversation with whoever does it; the form stays as a second way. The worker answers with a proposal, and the conversation shows it as a card: what the row was, what it becomes, and a button. Nothing is saved without that click, and the server must see to it that a worker cannot make it himself: what he reads may be written to mislead him, and a scheduled task runs with nobody watching.
 
 | Request | Answer |

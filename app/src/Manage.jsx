@@ -6,6 +6,8 @@ import { useOffice } from './store.js';
 import { useManage, hq, count, money, modelName, spentLine } from './manage.js';
 import { signOut } from './Header.jsx';
 import Board from './Board.jsx';
+import Answers, { AnswerSound } from './Answers.jsx';
+import { useBoard } from './work.js';
 import ProjectActions from './Actions.jsx';
 import { ErrorSettings, Services } from './Screen.jsx';
 import { Sheet, Field, Pick, useSave, Note } from './Sheet.jsx';
@@ -431,6 +433,7 @@ function SystemSheet() {
   const sys = useManage((s) => s.config.system) ?? {};
   const muted = useOffice((s) => s.muted);
   const toggleMute = useOffice((s) => s.toggleMute);
+  const reads = useBoard((s) => s.reads);
   const [log, setLog] = useState(null);
   useEffect(() => { hq('config/history').then((j) => setLog(j.commits), () => setLog([])); }, []);
   return (
@@ -448,7 +451,8 @@ function SystemSheet() {
         </div>
         <div className="fld wide">
           <span className="fld-l">{tr('This screen')}</span>
-          <button type="button" className="card-btn sound" onClick={toggleMute}>{muted ? tr('🔕 Sound is off') : tr('🔔 Sound is on')}</button>
+          <button type="button" className="card-btn sound" onClick={toggleMute}>{muted ? tr('🔕 Alarm sound is off') : tr('🔔 Alarm sound is on')}</button>
+          {reads && <AnswerSound />}
           <ErrorSettings />
           <Services />
         </div>
@@ -469,7 +473,7 @@ function SystemSheet() {
   );
 }
 
-const SHEETS = { board: Board, team: TeamSheet, skills: SkillsSheet, rules: RulesSheet, schedule: ScheduleSheet, usage: UsageSheet, office: OfficeSheet, system: SystemSheet };
+const SHEETS = { board: Board, answers: Answers, team: TeamSheet, skills: SkillsSheet, rules: RulesSheet, schedule: ScheduleSheet, usage: UsageSheet, office: OfficeSheet, system: SystemSheet };
 export default function Sheets() {
   const sheet = useManage((s) => s.sheet);
   const config = useManage((s) => s.config);

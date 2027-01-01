@@ -11,15 +11,16 @@ export function departments(team) {
 }
 
 // Where a picture office's signs stand, in the picture's pixels. A plate per desk, on the floor behind its chair; and
-// a sign per department and room, past the end of its desks on the right, clear of the people who sit there.
+// a sign per department and room, past the end of its desks on the right, clear of the people who sit there. A mark per person, over their desk.
 export function signsFor(layout, team) {
   const desk = (id) => layout.desks[id] && layout.places[layout.desks[id].place];
   const spot = (p) => (p.seat ? p.seat.at : p.at);
-  const plates = [], groups = new Map(), shared = new Set();
+  const plates = [], marks = [], groups = new Map(), shared = new Set();
   for (const r of [{ id: 'manager' }, ...team.filter((t) => t.id !== 'manager')]) {
     const p = desk(r.id);
     if (!p) continue;
     const [x, y] = spot(p);
+    marks.push({ id: r.id, x: x + 24 * marks.filter((m) => m.desk === p.id).length, y: y + 9, desk: p.id });
     // two people who share a spare desk share its plate's place: only the first is shown
     if (r.id !== 'manager' && !shared.has(p.id)) { shared.add(p.id); plates.push({ id: r.id, x, y: y + 9 }); }
     const d = deptOf(r);
@@ -36,5 +37,5 @@ export function signsFor(layout, team) {
     while (signs.some((o) => Math.abs(o.x - s.x) < 110 && Math.abs(o.y - s.y) < 28)) s.y += 28;
     signs.push(s);
   }
-  return { plates, signs };
+  return { plates, signs, marks };
 }

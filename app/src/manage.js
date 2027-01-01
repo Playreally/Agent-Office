@@ -21,8 +21,8 @@ export const useManage = create((set, get) => ({
   on: null, // null: not known yet · true: this server keeps settings · false: it does not
   config: null,
   usage: null,
-  sheet: null, // which sheet is open: 'board' | 'team' | 'skills' | 'rules' | 'schedule' | 'usage' | 'office' | 'system'
-  focus: null, // whom the team sheet opens on; for the schedule { agent, row }
+  sheet: null, // which sheet is open: 'board' | 'answers' | 'team' | 'skills' | 'rules' | 'schedule' | 'usage' | 'office' | 'system'
+  focus: null, // whom the team sheet and the answers open on; for the schedule { agent, row }
   open: (sheet, focus = null) => set({ sheet, focus }),
   close: () => set({ sheet: null, focus: null }),
   async load() {

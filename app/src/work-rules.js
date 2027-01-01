@@ -13,6 +13,20 @@ export function placeOf(t) {
   if (!t.handled && (t.state === 'failed' || t.state === 'interrupted')) return 'waiting';
   return 'done';
 }
+// Answers nobody has dealt with yet. The server decides what is one; a server without this says nothing.
+export const unreadOf = (tasks) => tasks.filter((t) => t.unread === true);
+// What came since the last look, for the sound: nothing on the first look, and an answer once only.
+export function arrivals(known, tasks) {
+  const now = unreadOf(tasks).map((t) => `${t.id}@${t.answered}`);
+  return { fresh: known ? now.filter((k) => !known.has(k)) : [], known: new Set([...(known ?? []), ...now]) };
+}
+export const titleOf = (base, n) => (n > 0 ? `(${n}) ${base}` : base);
+// What to show of a conversation to read its last answer: the last question, the answer, and what came after it.
+export function lastAnswer(turns) {
+  const at = turns.findLastIndex((x) => x.who === 'agent');
+  const from = turns.slice(0, Math.max(0, at)).findLastIndex((x) => x.who === 'you');
+  return { at: turns[at]?.at, from: Math.max(0, from) };
+}
 // how far, in percent, by the worker's own list of steps; null when he keeps none
 export const percent = (t) => (t.steps?.total ? Math.round((100 * t.steps.done) / t.steps.total) : null);
 export const endOf = (t) => t.answered ?? t.updated;

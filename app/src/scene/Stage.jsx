@@ -7,6 +7,8 @@ import { createPainter } from './draw.js';
 import { SEV, visibleSev, rank, maxSev } from '../severity.js';
 import { STATE_LABEL, tr } from '../text.js';
 import { signsFor } from '../depts.js';
+import { useBoard, unreadOf } from '../work.js';
+import { useManage } from '../manage.js';
 import Icon from '../Icon.jsx';
 
 const WALK = 0.62; // walking speed: this many times the person's own height, each second
@@ -58,6 +60,8 @@ export default function SceneStage() {
   const canvas = useRef(null);
   const tags = useRef({});
   const team = useOffice((s) => s.team);
+  const answers = unreadOf(useBoard((s) => s.tasks));
+  const news = useOffice((s) => s.chatNews);
   const signs = useMemo(() => signsFor(layout, team), [layout, team]);
   const posts = useRef({}); // the signs' elements, each with its point of the picture
   const view = useRef({ zoom: 0, cx: layout.W / 2, cy: layout.H / 2 }); // zoom 0: not chosen yet (see fit)
@@ -340,10 +344,20 @@ export default function SceneStage() {
             </button>
           );
         })}
+        {signs.marks.map((p) => {
+          const n = answers.filter((t) => t.agent === p.id).length;
+          const label = tr('{name} answered: {n} unread', { name: agents[p.id]?.name ?? p.id, n });
+          return n > 0 && (
+            <button key={p.id} type="button" className="desk-mark" title={label} aria-label={label} onClick={() => useManage.getState().open('answers', p.id)}
+              ref={(el) => { if (el) posts.current[`a:${p.id}`] = { n: el, x: p.x, y: p.y }; else delete posts.current[`a:${p.id}`]; }}>
+              <span aria-hidden="true">💬</span>{n > 1 && <b>{n}</b>}
+            </button>
+          );
+        })}
         {signs.signs.map((s) => (
-          <button key={s.key} type="button" className="sign" ref={(n) => { if (n) posts.current[`s:${s.key}`] = { n, x: s.x, y: s.y }; else delete posts.current[`s:${s.key}`]; }}
+          <button key={s.key} type="button" className={`sign ${s.manager && news ? 'news' : ''}`} ref={(n) => { if (n) posts.current[`s:${s.key}`] = { n, x: s.x, y: s.y }; else delete posts.current[`s:${s.key}`]; }}
             title={s.ids.map((id) => agents[id]?.name).filter(Boolean).join(', ')} onClick={() => useOffice.getState().openDept(s.name)}>
-            <Icon kind={s.manager ? 'manager' : 'dept'} size={14} /><span dir="auto">{s.name}</span><b>{s.ids.length}</b>
+            <Icon kind={s.manager ? 'manager' : 'dept'} size={14} /><span dir="auto">{s.name}</span><b>{s.ids.length}</b>{s.manager && news && <i className="news-dot" role="status" aria-label={tr('A new report in the chat')} />}
           </button>
         ))}
       </div>
