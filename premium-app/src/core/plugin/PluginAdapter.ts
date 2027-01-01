@@ -3,7 +3,7 @@
 // events the free office shows — or a recorded session (?replay=file.json).
 // The main session is the Manager; each sub-agent's tool calls show on its own seat (see team.ts).
 import type { AdapterContext, AgentDataAdapter } from '../adapter';
-import type { AgentId, Lang, Project, Task } from '../types';
+import type { AgentId, Project, Task } from '../types';
 import { uid } from '../types';
 import { PROFILES } from '../agents';
 import { applyTeam, isVacant, seatFor, type TeamRole } from './team';
@@ -128,10 +128,9 @@ export class PluginAdapter implements AgentDataAdapter {
   assignTask() {}
   pauseAgent() {}
   resumeAgent() {}
-  async ask(id: AgentId, _text: string, lang: Lang) {
+  async ask(id: AgentId) {
     const a = this.ctx.getState().agents[id];
     const t = a.currentTaskId ? this.ctx.getState().tasks[a.currentTaskId] : null;
-    if (lang === 'uz') return t ? `Men ${a.name}. Hozir "${t.title}" ustida ishlayapman. Buyruqlar terminaldagi Claude Code yoki Codex’dan keladi.` : `Men ${a.name}. Hozir bo‘shman: vazifani terminaldagi Claude Code yoki Codex beradi.`;
     return t ? `I'm ${a.name}. I'm working on "${t.title}" right now. My orders come from Claude Code or Codex in your terminal.` : `I'm ${a.name}. I'm free right now: Claude Code or Codex in your terminal hands out the work.`;
   }
 

@@ -1,7 +1,7 @@
 // Demo data source: a small, deterministic-enough office simulation.
 // It only talks to the app through OfficeEvents, exactly like a real adapter would.
 import type { AdapterContext, AgentDataAdapter } from '../adapter';
-import type { Agent, AgentId, AgentStatus, Lang, LogKind, Project, Task } from '../types';
+import type { Agent, AgentId, AgentStatus, LogKind, Project, Task } from '../types';
 import { AGENT_IDS, uid } from '../types';
 import { planProject, BUGS, type PlannedTask } from './planner';
 import { LINES, pick } from './lines';
@@ -72,8 +72,7 @@ export class SimulationAdapter implements AgentDataAdapter {
   setRunning(r: boolean) { this.running = r; }
 
   // ------------------------------------------------------------------ helpers
-  private get lang(): Lang { return this.ctx.getState().lang; }
-  private get L() { return LINES[this.lang]; }
+  private get L() { return LINES; }
   private agent(id: AgentId): Agent { return this.ctx.getState().agents[id]; }
 
   private at(delay: number, fn: () => void) { this.queue.push({ at: this.now + delay, fn }); }
@@ -129,7 +128,7 @@ export class SimulationAdapter implements AgentDataAdapter {
     this.at(0.8, () => this.say('manager', L.received(title)));
 
     this.at(3.5, () => {
-      const plan = planProject(title, this.lang);
+      const plan = planProject(title);
       const byKey = new Map<string, string>();
       for (const p of plan) byKey.set(p.key, uid('task'));
       for (const p of plan) {
@@ -228,8 +227,8 @@ export class SimulationAdapter implements AgentDataAdapter {
     this.ctx.emit({ type: 'message', message: { id: uid('msg'), ts: Date.now(), from: id, to: 'user', text: this.L.resumed, channel: 'team' } });
   }
 
-  async ask(id: AgentId, text: string, lang: Lang): Promise<string> {
-    const r = replyTo(id, text, lang, this.ctx.getState(), [...this.tasks.values()]);
+  async ask(id: AgentId, text: string): Promise<string> {
+    const r = replyTo(id, text, this.ctx.getState(), [...this.tasks.values()]);
     if (r.action?.type === 'assign') this.assignTask(id, r.action.title);
     if (r.action?.type === 'pause') this.pauseAgent(id);
     if (r.action?.type === 'resume') this.resumeAgent(id);
@@ -330,16 +329,16 @@ export class SimulationAdapter implements AgentDataAdapter {
       const findsBug = m.kind === 'test' && (this.bugsFound === 0 || Math.random() < 0.25);
       if (findsBug) {
         this.bugsFound++;
-        const bug = pick(BUGS[this.lang]);
-        result = this.lang === 'uz' ? `1 ta xatolik topildi: ${bug}` : `1 bug found: ${bug}`;
+        const bug = pick(BUGS);
+        result = `1 bug found: ${bug}`;
         this.log(id, 'error', `Bug found in ${f}: ${bug}`);
         this.say('qa', L.handoff.bug(f, bug), 'developer');
         const fix: Task = {
-          id: uid('task'), projectId: task.projectId, title: (this.lang === 'uz' ? 'Tuzatish: ' : 'Fix: ') + bug, assignee: 'developer',
+          id: uid('task'), projectId: task.projectId, title: 'Fix: ' + bug, assignee: 'developer',
           status: 'queued', progress: 0, dependsOn: [], effort: 8, createdAt: Date.now(), source: 'qa',
         };
         const retest: Task = {
-          id: uid('task'), projectId: task.projectId, title: (this.lang === 'uz' ? 'Qayta test: ' : 'Re-test: ') + f, assignee: 'qa',
+          id: uid('task'), projectId: task.projectId, title: 'Re-test: ' + f, assignee: 'qa',
           status: 'queued', progress: 0, dependsOn: [fix.id], effort: 5, createdAt: Date.now(), source: 'plan',
         };
         this.meta.set(fix.id, { kind: 'fix', feature: f, milestones: new Set(), thinkingUntil: 0 });

@@ -1,4 +1,4 @@
-import type { Agent, AgentId, Lang, LogEntry, Message, OfficeEvent, Project, Task } from './types';
+import type { Agent, AgentId, LogEntry, Message, OfficeEvent, Project, Task } from './types';
 
 /** Read-only view of the office that adapters can use to make decisions. */
 export interface OfficeSnapshot {
@@ -8,7 +8,6 @@ export interface OfficeSnapshot {
   messages: Message[];
   logs: LogEntry[];
   activeProjectId: string | null;
-  lang: Lang;
 }
 
 export interface AdapterContext {
@@ -36,7 +35,7 @@ export interface AgentDataAdapter {
   pauseAgent(agent: AgentId): void;
   resumeAgent(agent: AgentId): void;
   /** A user's direct question to one agent. Resolves with the agent's answer. */
-  ask(agent: AgentId, text: string, lang: Lang): Promise<string>;
+  ask(agent: AgentId, text: string): Promise<string>;
 
   setSpeed?(multiplier: number): void;
   setRunning?(running: boolean): void;

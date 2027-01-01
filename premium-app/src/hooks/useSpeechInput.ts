@@ -18,7 +18,7 @@ const Ctor = (): (new () => SR) | null => {
 };
 
 /** Browser speech-to-text. Falls back gracefully when the browser has no support. */
-export function useSpeechInput(lang: 'en' | 'uz', onFinal: (text: string) => void) {
+export function useSpeechInput(onFinal: (text: string) => void) {
   const supported = !!Ctor();
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState('');
@@ -32,7 +32,7 @@ export function useSpeechInput(lang: 'en' | 'uz', onFinal: (text: string) => voi
     if (!C) { setError('Speech recognition is not supported in this browser. Text chat still works.'); return; }
     setError(null);
     const r = new C();
-    r.lang = lang === 'uz' ? 'uz-UZ' : 'en-US';
+    r.lang = 'en-US';
     r.interimResults = true;
     r.continuous = false;
     r.onresult = (e) => {
@@ -49,7 +49,7 @@ export function useSpeechInput(lang: 'en' | 'uz', onFinal: (text: string) => voi
     r.onend = () => setListening(false);
     rec.current = r;
     try { r.start(); setListening(true); } catch { setListening(false); }
-  }, [lang, onFinal]);
+  }, [onFinal]);
 
   useEffect(() => () => rec.current?.stop(), []);
   return { supported, listening, interim, error, start, stop };

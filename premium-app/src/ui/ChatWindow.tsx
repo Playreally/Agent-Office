@@ -6,10 +6,7 @@ import { PROFILES } from '../core/agents';
 import { AgentBadge, StatusPill } from './common';
 import { useSpeechInput } from '../hooks/useSpeechInput';
 
-const SUGGEST = {
-  uz: ['Hozir nima qilyapsan?', 'Qanday muammolar bor?', 'Qancha qoldi?', 'Keyingi vazifang nima?'],
-  en: ['What are you doing now?', 'Any problems?', 'How far along are you?', "What's next?"],
-};
+const SUGGEST = ['What are you doing now?', 'Any problems?', 'How far along are you?', "What's next?"];
 
 function SpeakingBars({ color }: { color: string }) {
   return (
@@ -37,7 +34,7 @@ export function ChatWindow({ id }: { id: AgentId }) {
     useOffice.getState().ask(id, q);
     setText('');
   }, [id]);
-  const voice = useSpeechInput(s.lang, send);
+  const voice = useSpeechInput(send);
 
   useEffect(() => { input.current?.focus(); }, [id]);
   useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight, behavior: 'smooth' }); }, [messages.length, s.chatPending]);
@@ -64,7 +61,7 @@ export function ChatWindow({ id }: { id: AgentId }) {
       <div ref={box} className="scroll-thin flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3">
         {messages.length === 0 && (
           <div className="rounded-lg bg-white/[0.04] p-3 text-[12.5px] text-ink/80">
-            {s.lang === 'uz' ? `${a.name} bilan gaplashing: nima ustida ishlayotgani, muammolar yoki keyingi vazifasi haqida so‘rang.` : `Say hi to ${a.name}. Ask what they're working on, any blockers, or what's next.`}
+            {`Say hi to ${a.name}. Ask what they're working on, any blockers, or what's next.`}
           </div>
         )}
         {messages.map((m) => (
@@ -76,7 +73,7 @@ export function ChatWindow({ id }: { id: AgentId }) {
       </div>
 
       <div className="flex flex-wrap gap-1 px-3 pb-2">
-        {SUGGEST[s.lang].map((q) => (
+        {SUGGEST.map((q) => (
           <button key={q} onClick={() => send(q)} className="rounded-full bg-white/6 px-2.5 py-1 text-[11.5px] text-ink/80 hover:bg-white/12">{q}</button>
         ))}
       </div>
@@ -91,7 +88,7 @@ export function ChatWindow({ id }: { id: AgentId }) {
         </button>
         <input ref={input} value={text} onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Escape') s.openChat(null); e.stopPropagation(); }}
-          placeholder={s.lang === 'uz' ? `${a.name}ga yozing…` : `Message ${a.name}…`}
+          placeholder={`Message ${a.name}…`}
           className="min-w-0 flex-1 rounded-lg border border-line bg-black/30 px-3 py-2 text-[13px] outline-none focus:border-accent/60" />
         <button type="button" onClick={() => s.setVoice(!s.voiceOn)} title="Read replies aloud"
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line ${s.voiceOn ? 'bg-white/14' : 'bg-white/6 opacity-60'}`}>
