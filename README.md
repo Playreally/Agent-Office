@@ -240,6 +240,14 @@ Your choice is saved in this browser. A project can set its own defaults and rul
 }
 ```
 
+**A card for each person.** Click someone in the list: their card shows who they are, what they are doing now, their services and their recent activity. A team entry can add to it:
+
+```json
+{ "id": "backend", "name": "Server", "description": "The API and the database.", "links": [{ "label": "Open PRs", "url": "https://github.com/you/repo/pulls" }] }
+```
+
+`description` is the line under the name (without it, the description in the agent's own file is used). `links` become buttons that open in a new tab; only `http` and `https` addresses are shown. "Give a task" copies a request to paste into a Claude Code session: the office does not start work by itself. "Follow with the camera" is what a click on the row used to do.
+
 The team comes from `team` in this file, otherwise from your project's `.claude/agents/*.md`, otherwise the three agents the plugin ships (`backend`, `frontend`, `devops`). Changes are picked up within two seconds: new roles get a room and walk in through the front door.
 
 | Environment variable | Default | Meaning |

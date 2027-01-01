@@ -56,7 +56,12 @@ export function projectAgents(projectDir) {
 
 export function computeTeam(projectDir, config) {
   if (Array.isArray(config.team) && config.team.length) {
-    return config.team.map((r) => (typeof r === 'string' ? { id: r } : r)).filter((r) => r.id && r.id !== 'manager');
+    // a description the config does not give comes from the agent's own file (.claude/agents/<id>.md)
+    const about = new Map(projectAgents(projectDir).map((a) => [a.id, a.description]));
+    return config.team
+      .map((r) => (typeof r === 'string' ? { id: r } : r))
+      .filter((r) => r.id && r.id !== 'manager')
+      .map((r) => (r.description || !about.get(r.id) ? r : { ...r, description: about.get(r.id) }));
   }
   const agents = projectAgents(projectDir);
   if (agents.length) return agents;

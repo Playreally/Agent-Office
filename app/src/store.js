@@ -70,6 +70,7 @@ export const useOffice = create((set, get) => ({
   mode: initialMode,
   conn: 'off',
   selected: null,
+  profile: null, // whose card is open (a click on someone in the list)
   team: initialTeam,
   layout: initialLayout,
   agents: agentsFor(initialTeam, initialLayout, initialMode === 'live'),
@@ -107,14 +108,16 @@ export const useOffice = create((set, get) => ({
   setMode: (mode) => {
     try { localStorage.setItem(MODE_LS, mode); } catch { /* private window */ }
     const L = get().layout;
-    set({ mode, agents: agentsFor(get().team, L, mode === 'live'), feed: [], services: {}, issues: {}, selected: null, codexSeen: false });
+    set({ mode, agents: agentsFor(get().team, L, mode === 'live'), feed: [], services: {}, issues: {}, selected: null, profile: null, codexSeen: false });
   },
   setConn: (conn) => set({ conn }),
   setThemeMode: (themeMode) => set({ themeMode, timeOffsetH: 0 }),
   setTimeOffset: (timeOffsetH) => set({ timeOffsetH }),
   toggleMute: () => set({ muted: !get().muted }),
   select: (id) => set({ selected: get().selected === id ? null : id }),
-  setBoss: (boss) => set({ boss, screenOpen: false, nearScreen: null, selected: null }),
+  openProfile: (id) => set({ profile: get().agents[id] ? id : null }),
+  closeProfile: () => set({ profile: null }),
+  setBoss: (boss) => set({ boss, screenOpen: false, nearScreen: null, selected: null, profile: null }),
   setBossName: (bossName) => { try { localStorage.setItem('agent-office-boss', bossName); } catch {} set({ bossName }); },
   setNearScreen: (nearScreen) => set({ nearScreen, ...(nearScreen ? {} : { screenOpen: false }) }),
   setScreenOpen: (screenOpen) => set({ screenOpen }),
@@ -127,7 +130,7 @@ export const useOffice = create((set, get) => ({
       const same = team.map((r) => r.id).join() === get().team.map((r) => r.id).join();
       if (same) { set({ team: get().team.map((c) => ({ ...c, ...team.find((t) => t.id === c.id) })) }); return; }
       const L = buildLayout(team);
-      set({ team, layout: L, agents: agentsFor(team, L, get().mode === 'live'), services: {}, issues: {}, selected: null });
+      set({ team, layout: L, agents: agentsFor(team, L, get().mode === 'live'), services: {}, issues: {}, selected: null, profile: null });
       return;
     }
     const cur = get().team;

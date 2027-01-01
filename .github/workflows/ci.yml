@@ -11,8 +11,8 @@ jobs:
         run: node --test plugin/office/severity.test.mjs
       - name: Codex adapter tests
         run: node --test test/codex.test.mjs
-      - name: Who may talk to the server
-        run: node --test plugin/office/origin.test.mjs
+      - name: Who may talk to the server, and the team the page gets
+        run: node --test plugin/office/origin.test.mjs plugin/office/team.test.mjs
       - run: npm ci
         working-directory: app
       - run: npm run build

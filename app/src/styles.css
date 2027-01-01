@@ -340,3 +340,55 @@ body { background: var(--bg); }
 .premium-link { display: block; text-align: center; font: 700 12px 'Inter', system-ui, sans-serif; color: #11141b; background: linear-gradient(90deg, #f0b43a, #f7d27a); border-radius: 10px; padding: 8px 10px; text-decoration: none; margin: 8px 0 2px; }
 .premium-link:hover { filter: brightness(1.05); }
 .premium-hint { font: 500 11px 'Inter', system-ui, sans-serif; color: #8f9bb3; margin: 8px 0 2px; }
+
+/* ---------- a person's card (a click on someone in the list) ---------- */
+.card-veil {
+  position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px;
+  background: rgba(6, 8, 12, 0.66); animation: card-fade 0.16s ease-out;
+}
+.card {
+  width: min(540px, 100%); max-height: min(86vh, 760px); overflow-y: auto;
+  background: rgba(17, 20, 27, 0.96); border: 1px solid var(--panel-line); border-radius: 18px;
+  padding: 20px 22px 22px; color: var(--ink); box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+  animation: card-rise 0.18s ease-out;
+}
+@keyframes card-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes card-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.card-head { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 12px; }
+.card-face {
+  width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 700; font-size: 1.2rem; color: #11141b; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
+}
+.card-who h2 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+.card-who p { margin: 1px 0 0; font-size: 0.82rem; color: var(--muted); }
+.card .st { font-size: 0.72rem; font-weight: 500; padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); color: var(--muted); }
+.card-x {
+  width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--panel-line); background: var(--card);
+  color: var(--ink); font-size: 1.2rem; line-height: 1; cursor: pointer;
+}
+.card-x:hover { background: var(--card-hover); }
+.card h3 { margin: 18px 0 6px; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 600; }
+.card-about { margin: 14px 0 0; font-size: 0.9rem; line-height: 1.5; color: #c9cfdb; }
+.card-now { margin: 0; font-size: 0.92rem; line-height: 1.45; overflow-wrap: anywhere; }
+.card-empty { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.card-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.card-list li { display: flex; gap: 8px; align-items: baseline; font-size: 0.84rem; line-height: 1.4; }
+.card-list li > span { color: #c9cfdb; overflow-wrap: anywhere; }
+.card-list .sv-dot { flex: none; align-self: center; }
+.card-log time { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.76rem; }
+.card-task {
+  width: 100%; box-sizing: border-box; resize: vertical; font: inherit; font-size: 0.9rem; color: var(--ink);
+  background: rgba(255, 255, 255, 0.05); border: 1px solid var(--panel-line); border-radius: 10px; padding: 9px 11px;
+}
+.card-task:focus { outline: none; border-color: rgba(240, 165, 72, 0.6); }
+.card-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.card-hint { font-size: 0.76rem; color: var(--muted); line-height: 1.35; }
+.card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--panel-line); }
+.card-btn {
+  display: inline-flex; align-items: center; font: inherit; font-size: 0.84rem; font-weight: 500; text-decoration: none; white-space: nowrap;
+  color: var(--ink); background: var(--card); border: 1px solid var(--panel-line); border-radius: 10px; padding: 8px 13px; cursor: pointer;
+}
+.card-btn:hover { background: var(--card-hover); }
+.card-btn.main { border-color: rgba(240, 165, 72, 0.5); background: rgba(240, 165, 72, 0.14); color: var(--accent); }
+.card-btn:disabled { opacity: 0.45; cursor: default; }
+.card-log .src { font-style: normal; color: #6b7385; margin-right: 6px; }
