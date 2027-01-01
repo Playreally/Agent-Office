@@ -70,19 +70,19 @@ function Answer({ text }) {
 
 const when = (t) => new Date(t).toLocaleString(LOCALE, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 
-function Pr({ t, act, busy }) {
+function Pr({ t, p, act, busy }) {
   const [sure, setSure] = useState('');
   useEffect(() => setSure(''), [t.updated]); // new work: the question is asked again
-  const p = t.pr;
   const open = p.state === 'open' && !LIVE.has(t.state);
   const status = p.state !== 'open' ? p.state : p.conflict ? 'conflicts with main' : p.draft ? 'draft' : { none: 'waiting for CI', running: 'CI is running', passed: 'CI passed', failed: 'CI failed' }[p.checks];
   return (
     <div className="task-pr">
       <p><a href={p.url} target="_blank" rel="noopener noreferrer">PR #{p.number} ↗</a> <span dir="auto">{p.title}</span></p>
       <p className="card-hint">{p.files === 1 ? tr('1 file') : tr('{n} files', { n: p.files })} · {status}{p.touches?.length > 0 && <b className="task-touch"> · {tr('touches {what}', { what: p.touches.join(', ') })}</b>}</p>
-      {open && p.draft && <button type="button" className="card-btn" disabled={busy} onClick={() => act('ready')}>{tr('Ready: run CI')}</button>}
+      {open && p.notes && <div className="task-notes"><Answer text={p.notes} /></div>}
+      {open && p.draft && <button type="button" className="card-btn" disabled={busy} onClick={() => act('ready', { number: p.number })}>{tr('Ready: run CI')}</button>}
       {open && !p.draft && p.checks === 'passed' && !p.conflict && (sure === p.sha
-        ? <div className="card-row"><button type="button" className="card-btn main" disabled={busy} onClick={() => { setSure(''); act('merge', { sha: p.sha }); }}>{tr('Yes, merge: it goes to dev')}</button><button type="button" className="card-btn" onClick={() => setSure('')}>{tr('Not now')}</button></div>
+        ? <div className="card-row"><button type="button" className="card-btn main" disabled={busy} onClick={() => { setSure(''); act('merge', { sha: p.sha, number: p.number }); }}>{tr('Yes, merge: it goes to {where}', { where: p.goesTo || 'dev' })}</button><button type="button" className="card-btn" onClick={() => setSure('')}>{tr('Not now')}</button></div>
         : <button type="button" className="card-btn main" disabled={busy} onClick={() => setSure(p.sha)}>{tr('Merge')}</button>)}
     </div>
   );
@@ -108,7 +108,7 @@ function Task({ t, first, reload }) {
         <div className="task-body">
           {t.turns.map((x, i) => <div key={i} className={`turn ${x.who}`}><time>{when(x.at)}</time><Answer text={x.text} /></div>)}
           {live && <p className="task-now"><span className="sv-dot" />{t.state === 'queued' ? tr('Waiting for a free place') : t.now || tr('Starting…')}</p>}
-          {t.pr && <Pr t={t} act={act} busy={busy} />}
+          {[t.pr, t.ask].filter(Boolean).map((p) => <Pr key={p.number} t={t} p={p} act={act} busy={busy} />)}
           {t.usage && <p className="card-hint task-usage" title={tr('What this task used so far: an estimate at list prices')}>{spentLine(t.usage)}</p>}
           {error && <p className="task-error" role="alert">{error}</p>}
           {live ? <button type="button" className="card-btn" disabled={busy} onClick={() => act('stop')}>{tr('Stop')}</button>

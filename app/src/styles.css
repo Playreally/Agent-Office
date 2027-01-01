@@ -454,6 +454,7 @@ body { background: var(--bg); }
 .task-now { margin: 0; display: flex; gap: 8px; align-items: center; font-size: 0.82rem; color: #f6bd73; }
 .task-pr { width: 100%; box-sizing: border-box; border: 1px solid var(--panel-line); border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; }
 .task-pr p { margin: 0 0 6px; }
+.task-notes { margin: 0 0 8px; padding: 7px 10px; border-inline-start: 3px solid #ffb36b; background: rgba(255, 179, 107, 0.08); border-radius: 6px; overflow-wrap: anywhere; }
 .task-touch { color: #ffb36b; }
 .task-error { margin: 6px 0 0; font-size: 0.82rem; color: #ff8088; }
 .task-reply { width: 100%; display: flex; gap: 8px; align-items: flex-end; }
