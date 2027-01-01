@@ -546,13 +546,14 @@ body { background: var(--bg); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.76rem; }
 .chip.on { background: rgba(240, 165, 72, 0.14); border-color: rgba(240, 165, 72, 0.5); color: var(--accent); }
-.looks { display: flex; gap: 7px; overflow-x: auto; padding: 1px 1px 6px; }
+.looks { display: flex; flex-wrap: wrap; gap: 7px; padding: 1px 1px 6px; }
 .look {
   flex: none; width: 62px; display: grid; justify-items: center; gap: 3px; font: inherit; font-size: 0.66rem; color: var(--muted);
   background: rgba(255, 255, 255, 0.04); border: 1px solid var(--panel-line); border-radius: 12px; padding: 7px 3px 5px; cursor: pointer;
 }
 .look canvas { width: 42px; height: 88px; }
 .look span { max-width: 100%; height: 1.2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.look span.free { opacity: 0.55; font-style: italic; }
 .look-none { width: 42px; height: 88px; display: grid; place-items: center; font-size: 1.1rem; font-weight: 700; color: var(--muted); }
 .look:hover { background: var(--card-hover); }
 .look.on { background: rgba(240, 165, 72, 0.12); border-color: rgba(240, 165, 72, 0.6); }
@@ -593,6 +594,7 @@ button.form-remove { color: var(--muted); }
   .who { grid-template-columns: 28px auto; max-width: 180px; }
   .who i { display: none; }
   .who-face { width: 28px; height: 28px; }
+  .looks { flex-wrap: nowrap; overflow-x: auto; } /* a phone swipes along them */
   .form { grid-template-columns: minmax(0, 1fr); }
   .fld input, .fld select, .fld textarea { font-size: 16px; } /* smaller text makes a phone zoom in on the field */
   .fld textarea.mono { font-size: 13px; }

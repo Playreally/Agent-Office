@@ -132,7 +132,7 @@ function Looks({ value, onChange, wornBy }) {
           return (
             <button key={a} type="button" className={`look ${value === a ? 'on' : ''}`} aria-pressed={value === a} title={wornBy[a] ? tr('{label} · {name} looks like this now', { label, name: wornBy[a] }) : label} onClick={() => onChange(a)}>
               <LookPic actor={a} />
-              <span dir="auto">{wornBy[a] ?? ' '}</span>
+              <span dir="auto" className={wornBy[a] ? '' : 'free'}>{wornBy[a] || label}</span>
             </button>
           );
         })}
@@ -160,7 +160,7 @@ function WorkerForm({ start, said, onDirty, onSaved, onRemoved }) {
   const dirty = !same(f, start);
   useEffect(() => { onDirty(dirty); }, [dirty]);
   const others = config.team.filter((w) => w.id !== start.id);
-  const wornBy = Object.fromEntries([...others.map((w) => [w.person.actor, w.person.name]), [config.manager.person.actor, config.manager.person.name], [f.person.actor, f.person.name || ' ']].filter(([a]) => a));
+  const wornBy = Object.fromEntries([...others.map((w) => [w.person.actor, w.person.name]), [config.manager.person.actor, config.manager.person.name], [f.person.actor, f.person.name]].filter(([a]) => a));
   const id = f.isNew ? f.id || slug(f.room) : f.id;
   const ready = f.room.trim() && f.when.trim() && f.instructions.trim() && f.person.name.trim() && /^[a-z][a-z0-9-]{0,39}$/.test(id) && (!config.choices.actors.length || f.person.actor);
 
@@ -241,7 +241,7 @@ function ManagerForm({ onDirty }) {
   useEffect(() => setF(start), [start]);
   const dirty = !same(f, start);
   useEffect(() => { onDirty(dirty); }, [dirty]);
-  const wornBy = Object.fromEntries([...config.team.map((w) => [w.person.actor, w.person.name]), [f.person.actor, f.person.name || ' ']].filter(([a]) => a));
+  const wornBy = Object.fromEntries([...config.team.map((w) => [w.person.actor, w.person.name]), [f.person.actor, f.person.name]].filter(([a]) => a));
   const send = async () => {
     if (!same(f.person, start.person) && !(await save('worker', { id: 'manager', person: f.person }))) return;
     if (f.model !== start.model || f.effort !== start.effort) await save('rules', { defaults: { model: f.model, effort: f.effort } });
