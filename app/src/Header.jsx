@@ -1,0 +1,39 @@
+// The bar over the office: everything that is managed from here. Shown only when the server keeps the office's
+// settings (manage.js); each entry opens a sheet (Manage.jsx).
+import { useManage } from './manage.js';
+import { useOffice } from './store.js';
+import { tr } from './text.js';
+
+const MENU = [
+  ['team', tr('Team')], ['skills', tr('Skills')], ['rules', tr('Rules')],
+  ['usage', tr('Usage')], ['office', tr('Office')], ['system', tr('System')],
+];
+
+export const signOut = () => fetch('/hq/logout', { method: 'POST' }).catch(() => {}).finally(() => location.assign('/hq/login'));
+
+export default function Header() {
+  const on = useManage((s) => s.on);
+  const config = useManage((s) => s.config);
+  const sheet = useManage((s) => s.sheet);
+  const open = useManage((s) => s.open);
+  const title = useOffice((s) => s.scene?.title) || tr('Agent Office');
+  const working = useOffice((s) => Object.values(s.agents).filter((a) => a.state === 'working').length);
+  if (!on || !config) return null;
+  const n = { team: config.team.length + 1, skills: config.skills.length };
+  return (
+    <header className="hdr">
+      <b className="hdr-title"><i className="hdr-mark" aria-hidden="true" />{title}</b>
+      <nav className="hdr-menu" aria-label={tr('Manage the office')}>
+        {MENU.map(([k, label]) => (
+          <button key={k} type="button" className={sheet === k ? 'on' : ''} aria-haspopup="dialog" onClick={() => open(k)}>
+            {label}{n[k] !== undefined && <i>{n[k]}</i>}
+          </button>
+        ))}
+      </nav>
+      <span className="hdr-side">
+        <span className={`hdr-live ${working ? 'on' : ''}`}><i aria-hidden="true" />{working ? tr('{n} working', { n: working }) : tr('All quiet')}</span>
+        <button type="button" className="hdr-out" onClick={signOut}>{tr('Sign out')}</button>
+      </span>
+    </header>
+  );
+}

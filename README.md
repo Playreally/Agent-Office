@@ -300,6 +300,22 @@ The drawn office asks the browser for your location; if you decline it uses your
 
 The office itself starts no work: "Give a task" copies a request for Claude Code. When the page is served by a server that answers `GET /hq/tasks?agent=<id>` with JSON, the card sends the task there instead and shows its answers and its pull request. Such a server must put its own sign-in in front of the office; [plaizcoins-hq](https://github.com/Playreally/plaizcoins-hq) is one.
 
+### Settings from the office
+
+The plain office shows a project; it does not change it. When the page is served by a server that answers `GET /hq/config` with JSON, a bar appears over the office, and its sheets change the project from there: **Team** (each person's name, look and desk, their role, when work goes to them, their instructions, model, effort and skills; add or remove a teammate), **Skills**, **Rules**, **Usage** (tokens and estimated cost per person), **Office** (the furniture of a [picture office](#a-picture-office)) and **System**. A person's card gets an "Edit…" button, and each task shows what it used.
+
+The office only sends fields; the server decides what they become (in [plaizcoins-hq](https://github.com/Playreally/plaizcoins-hq): one commit per change to the project's own repository). What the server must answer:
+
+| Request | Answer |
+| --- | --- |
+| `GET /hq/config` | `{ team: [{ id, room, about, when, instructions, model, effort, skills, person: { name, actor }, desk }], manager: { person }, skills: [{ name, description, body, usedBy }], rules: { everyone, server }, defaults: { model, effort }, choices: { models, efforts, actors, desks }, arrangement: { disabled, items }, system: { commit, office, claude, repo } }` |
+| `POST /hq/config/<kind>` with the fields of one change; kinds: `worker`, `worker-remove`, `skill`, `skill-remove`, `rules`, `arrangement` | `{ ok, commit: { sha, url }, applied, unchanged, config }`, or `{ error }` with status 400 (refused), 409 (changed elsewhere meanwhile) |
+| `GET /hq/config/history` | `{ commits: [{ sha, title, at, by, url }] }` |
+| `GET /hq/usage` | `{ workers: { <id>: { tasks, cost, in, out, cacheRead, cacheWrite, models, last } }, total, since, kept }` |
+| `POST /hq/logout` | ends the session; the page then opens `/hq/login` |
+
+`choices.actors` and `choices.desks` may be empty (an office that is not a picture office): looks and desks are then not offered. The code is in `app/src/manage.js`, `Header.jsx` and `Manage.jsx`; the sheets are loaded only when one is opened.
+
 ### Who can talk to the server
 
 The server listens on loopback only, and it answers only pages opened from this computer: the office itself, or a dev server on `localhost` / `127.0.0.1`. A page of any other website that asks for `/events`, `/event`, `/team` or `/health` gets `403`, and so does a request that reaches the server under a name other than `127.0.0.1`, `localhost` or `[::1]` (DNS rebinding). Hooks, `ctl.mjs`, `run.mjs` and `curl` are not affected. The rules are in `plugin/office/origin.mjs`, covered by `node --test plugin/office/origin.test.mjs`. One thing no longer works: an office page opened straight from a file (`file://…/index.html`) cannot connect; open it from the server's address instead.
