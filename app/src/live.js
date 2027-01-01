@@ -92,12 +92,14 @@ export function handleEvent(e) {
     }
     case 'Settings': {
       if (e.severity) s.setServerSeverity(e.severity);
+      if (Array.isArray(e.actions)) s.setActions(e.actions);
       break;
     }
     case 'Snapshot': {
       if (e.severity) s.setServerSeverity(e.severity);
       if (e.project) useOffice.setState({ project: e.project });
       if (Array.isArray(e.team)) s.setTeam(e.team, { replace: true });
+      if (Array.isArray(e.actions)) s.setActions(e.actions);
       for (const sv of e.services || []) s.setService(sv);
       for (const l of (e.logs || []).slice(-15)) S().ensureAgent(l.agent) && S().log(l.agent, l.text, l.level, l.source);
       break;
