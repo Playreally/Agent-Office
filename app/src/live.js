@@ -2,7 +2,7 @@
 // into what the agents do.
 import { useOffice } from './store.js';
 import { fromLegacy, isLevel, severityOf } from './severity.js';
-import { tr } from './i18n.js';
+import { tr } from './text.js';
 import { personName } from './crew.js';
 
 // Opened from the office server itself: that address. Opened from the Vite dev server (5173) or from a file:

@@ -2,7 +2,7 @@
 // and now and then there is an error or a container crash.
 import { useOffice } from './store.js';
 import { severityOf } from './severity.js';
-import { tr } from './i18n.js';
+import { tr } from './text.js';
 
 const S = () => useOffice.getState();
 const L = () => S().layout;

@@ -5,7 +5,7 @@ import Office from './Office.jsx';
 import Agent from './Agent.jsx';
 import { useOffice } from './store.js';
 import { SEV, SEV_LOWER, LEVELS, rank, visibleSev, atLeast, maxSev } from './severity.js';
-import { tr, lang, setLang, LANGS, LOCALE, STATE_LABEL, SERVICE_LABEL } from './i18n.js';
+import { tr, LOCALE, STATE_LABEL, SERVICE_LABEL } from './text.js';
 import { startSim, stopSim } from './sim.js';
 import { startLive, stopLive, handleEvent, resolveServer } from './live.js';
 import { startSun } from './sun.js';
@@ -254,9 +254,6 @@ function Panel() {
             <p className="sub">{tr('{n} working · {m} total', { n: working, m: list.length })}</p>
             <Counts />
           </div>
-          <div className="lang" role="group" aria-label={tr('Language')}>
-            {LANGS.map((l) => <button key={l} className={lang === l ? 'on' : ''} onClick={() => lang !== l && setLang(l)}>{l.toUpperCase()}</button>)}
-          </div>
           <button className="icon-btn" onClick={toggleMute} title={muted ? tr('Unmute') : tr('Mute')}>{muted ? '🔕' : '🔔'}</button>
         </div>
         {isReplay && (
@@ -301,9 +298,12 @@ function Panel() {
                   )}
                 </span>
                 <span className={`st st-${a.down ? 'down' : a.state} ${vis ? `sev-${vis}` : ''}`}>{a.down ? STATE_LABEL('down') : a.state === 'panic' ? (SEV[vis ?? 'major'].label + '!') : vis ? SEV[vis].label.toLowerCase() : STATE_LABEL(a.state)}</span>
-                <span className="task">
-                  {a.down ? `💥 ${a.down.service} ${a.down.reason}` : a.state === 'panic' ? `🔥 ${a.alarm?.text}` : a.task || '—'}
-                </span>
+                <span className="ttl">{a.id === 'manager' ? tr('Manager') : a.title}</span>
+                {(a.down || a.state === 'panic' || a.task) && (
+                  <span className="task">
+                    {a.down ? `💥 ${a.down.service} ${a.down.reason}` : a.state === 'panic' ? `🔥 ${a.alarm?.text}` : a.task}
+                  </span>
+                )}
               </button>
             );
           })}

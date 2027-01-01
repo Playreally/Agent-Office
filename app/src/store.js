@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { personName } from './crew.js';
-import { tr, LOCALE } from './i18n.js';
+import { tr, LOCALE } from './text.js';
 import { buildLayout, kindOf, KIND_COLOR, prettyName } from './layout.js';
 import { findPath } from './pathfinding.js';
 import { computeSky } from './sun.js';
@@ -147,7 +147,7 @@ export const useOffice = create((set, get) => ({
       agents[r.id] = makeAgent({ ...r, spawn: spawnAtEntrance ? [1, 10 + (n % 2)] : undefined }, L, n++, true);
     }
     // those whose room name or colour changed
-    for (const r of updated) if (agents[r.id]) agents[r.id] = { ...agents[r.id], name: r.name, color: r.color, kind: r.kind, deskId: L.desks[r.id] ? r.id : agents[r.id].deskId };
+    for (const r of updated) if (agents[r.id]) agents[r.id] = { ...agents[r.id], title: r.name, color: r.color, kind: r.kind, deskId: L.desks[r.id] ? r.id : agents[r.id].deskId };
     set({ team, layout: L, agents });
     // new staff come in through the door and go to their room
     for (const r of add) {

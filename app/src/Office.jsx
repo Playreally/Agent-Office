@@ -5,7 +5,7 @@ import { useOffice } from './store.js';
 import { SEV, visibleSev } from './severity.js';
 import Decor from './Details.jsx';
 import Windows from './Windows.jsx';
-import { tr } from './i18n.js';
+import { tr } from './text.js';
 
 export const C = {
   wall: '#f3eee6', cap: '#3a3f48', glass: '#d6ebf7', frame: '#565e6a', deskTop: '#f4f1ec', metal: '#2a2e35',

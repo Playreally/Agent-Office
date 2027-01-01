@@ -1,7 +1,6 @@
 // The real sun: finds the location (GPS → IP → a rough guess), takes sunrise and sunset
 // from an open API (sunrise-sunset.org) and works out the sky's colour from the sun's height.
 import { useOffice } from './store.js';
-import { lang } from './i18n.js';
 
 // ---------- The sun's position (after the SunCalc algorithm) ----------
 const rad = Math.PI / 180;
@@ -104,7 +103,7 @@ const getJSON = async (url, ms = 6000) => {
 
 async function cityName(lat, lng) {
   try {
-    const j = await getJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=${lang}`);
+    const j = await getJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`);
     return j.city || j.locality || j.principalSubdivision || null;
   } catch { return null; }
 }

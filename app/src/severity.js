@@ -1,7 +1,7 @@
 // Error levels for the page: the rules are shared with the plugin (plugin/office/severity.mjs).
 export { LEVELS, rank, bump, maxSev, severityOf, normalize, DEFAULT_SETTINGS, serviceSeverity } from '../../plugin/office/severity.mjs';
 import { LEVELS, rank, DEFAULT_SETTINGS } from '../../plugin/office/severity.mjs';
-import { tr } from './i18n.js';
+import { tr } from './text.js';
 
 // fill: the 3D scene and the badges; text: a colour that reads on the dark panel
 export const SEV = {

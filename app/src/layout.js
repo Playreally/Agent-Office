@@ -1,5 +1,5 @@
 // Builds the office plan. Given a team (a list of roles), it makes a room for each role.
-import { tr } from './i18n.js';
+import { tr } from './text.js';
 // Rooms go into "slots" and are only ever added at the end, so when a new agent arrives
 // the building grows to the right and the rooms that exist do not move.
 //

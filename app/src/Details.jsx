@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import { useOffice } from './store.js';
 import { rank } from './severity.js';
-import { tr } from './i18n.js';
+import { tr } from './text.js';
 
 const METAL = '#1f232a';
 const OAK = '#c9a27a';

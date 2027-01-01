@@ -266,7 +266,7 @@ The team comes from `team` in this file, otherwise from your project's `.claude/
 
 ### Location and the sky
 
-The office asks the browser for your location; if you decline it uses your IP's city ([ipapi.co](https://ipapi.co), [ipwho.is](https://ipwho.is)). Sunrise and sunset come from [sunrise-sunset.org](https://sunrise-sunset.org/api), and the sun's height is computed locally every 30 seconds. Pick **Kun** (day) or **Tun** (night) in the panel and no location is used at all. Nothing else leaves your machine.
+The office asks the browser for your location; if you decline it uses your IP's city ([ipapi.co](https://ipapi.co), [ipwho.is](https://ipwho.is)). Sunrise and sunset come from [sunrise-sunset.org](https://sunrise-sunset.org/api), and the sun's height is computed locally every 30 seconds. Pick **Day** or **Night** in the panel and no location is used at all. Nothing else leaves your machine.
 
 ### Who can talk to the server
 
@@ -329,22 +329,6 @@ node --test ../test/codex.test.mjs ../plugin/office/severity.test.mjs   # adapte
 Load your working copy without a marketplace: `claude --plugin-dir ./plugin`.
 
 To publish the documentation site, enable GitHub Pages: **Settings → Pages → Deploy from a branch → `main` / `/docs`**.
-
----
-
-## O‘zbekcha
-
-Claude Code (va Codex CLI) uchun plugin: har bir sub-agentning 3D ofisda o‘z stoli va xonasi bor.
-
-- **O‘rnatish:** Claude Code ichida `/plugin install agent-office --marketplace GENERAL009/Agent-Office`. Faqat Node.js 18+ kerak.
-- **Ochish:** `/agent-office:office` — ofisni brauzerda o‘zi ochadi, panelda **Live** ni tanlang. Port band bo‘lsa, server o‘zi keyingi bo‘sh portni oladi.
-- **Ochilmasa:** `/agent-office:doctor` — sababini (port, manzil, server logi) aniqlab, nima qilishni aytadi.
-- **Jamoa:** `/agent-office:setup` — Claude loyihangizni o‘qib, har bir yo‘nalish uchun agent yaratadi, ofis har biriga xona quradi.
-- **Xatolik darajalari:** har bir xato *mayda* (sariq), *o‘rtacha* (olovrang), *katta* (qizil) yoki *kritik* (qonli qizil) deb baholanadi. Panelning **Xatolar** bo‘limida qaysi darajadan agent panika qilishi (qizil chiroq, sirena, dam olish xonasi), rang rejimi, ovoz va lentada nimani yashirish tanlanadi. Takrorlangan xato bitta qatorga guruhlanadi (×12) va bir daraja ko‘tariladi; 2 daqiqa takrorlanmasa asta pasayadi.
-- **Boshliq rejimi:** <kbd>B</kbd> — WASD bilan yurasiz, stol yonida <kbd>E</kbd> bosib agent terminalini o‘qiysiz.
-- **Osmon:** joylashuvingizdagi haqiqiy quyoshga qarab o‘zgaradi; panelda Kun yoki Tun tanlansa, joylashuv ishlatilmaydi.
-- **Codex CLI:** `codex plugin marketplace add GENERAL009/Agent-Office`, keyin `codex plugin add agent-office@agent-office`. Codex’da bir marta `/hooks` ni ochib, hook’larga ruxsat (trust) bering. Buyruqlar va fayl tahrirlari pufakda ko‘rinadi, sub-agentlar o‘z stoliga yuradi. Claude Code va Codex bir vaqtda ishlasa, har bir agent ustida **CLAUDE** yoki **CODEX** belgisi chiqadi. Model tokeni sarflanmaydi.
-- **Claude’siz sinash:** `node plugin/office/ctl.mjs start`, keyin brauzerda Simulyatsiya rejimi.
 
 ## License
 

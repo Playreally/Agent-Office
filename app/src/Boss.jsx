@@ -7,7 +7,7 @@ import { Html } from '@react-three/drei';
 import { useOffice, positions } from './store.js';
 import Person from './Person.jsx';
 import { overviewPose } from './Look.jsx';
-import { tr, STATE_LABEL } from './i18n.js';
+import { tr, STATE_LABEL } from './text.js';
 
 const WALK = 3.2;
 const RUN = 5.6;

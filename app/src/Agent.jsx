@@ -6,7 +6,7 @@ import Person, { lookFor } from './Person.jsx';
 import { SEV, visibleSev, rank, maxSev } from './severity.js';
 
 const SPEED = 2.6; // cells per second
-import { STATE_LABEL } from './i18n.js';
+import { STATE_LABEL } from './text.js';
 
 export default function Agent({ id }) {
   const a = useOffice((s) => s.agents[id]);
