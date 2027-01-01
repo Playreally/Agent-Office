@@ -3,19 +3,24 @@ import { useOffice } from '../store.js';
 import { SERVER } from '../live.js';
 import { loadScene } from './draw.js';
 
-let opening = '';
+// The same scene is asked for from two sides when the page opens (the team, and the first event of the stream):
+// it is read once, and both wait for it.
+let opening = { key: '', done: null };
 // info: { path, stamp } as the office server gives it ("/scene/"), or a folder beside the page
-export async function openScene(info, { quiet = false } = {}) {
+export function openScene(info, { quiet = false } = {}) {
   const key = `${info.path}|${info.stamp ?? ''}`;
-  if (key === opening) return;
-  opening = key;
-  try {
-    const base = info.path.startsWith('/') ? `${SERVER}${info.path}` : new URL(info.path, location.href).href;
-    const scene = await loadScene(base);
-    scene.stamp = info.stamp ?? '';
-    useOffice.getState().setScene(scene);
-  } catch (e) {
-    opening = '';
-    if (!quiet) console.warn(e.message);
-  }
+  if (key === opening.key) return opening.done;
+  const done = (async () => {
+    try {
+      const base = info.path.startsWith('/') ? `${SERVER}${info.path}` : new URL(info.path, location.href).href;
+      const scene = await loadScene(base);
+      scene.stamp = info.stamp ?? '';
+      if (opening.key === key) useOffice.getState().setScene(scene); // a newer one was not asked for meanwhile
+    } catch (e) {
+      if (opening.key === key) opening = { key: '', done: null };
+      if (!quiet) console.warn(e.message);
+    }
+  })();
+  opening = { key, done };
+  return done;
 }

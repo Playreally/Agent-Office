@@ -239,6 +239,7 @@ function PremiumLink() {
 function Panel() {
   const { mode, conn, agents, selected, feed, setMode, select, openProfile, muted, toggleMute, clearErrors, replayInfo } = useOffice();
   const picture = useOffice((s) => s.scene); // the project's own picture office: it has no camera, sun or boss
+  const drawn = useOffice((s) => s.known && !s.scene); // the 3D office, once that is known
   const isReplay = !!replayInfo;
   const list = Object.values(agents);
   const sel = selected && agents[selected];
@@ -278,10 +279,10 @@ function Panel() {
           </div>
         )}
         {!isReplay && <ProjectActions />}
-        {!picture && <PremiumLink />}
-        {!picture && <BossRow />}
+        {drawn && <PremiumLink />}
+        {drawn && <BossRow />}
         <ErrorSettings />
-        {!picture && <SunRow />}
+        {drawn && <SunRow />}
       </div>
 
       <div className="scroll">
@@ -550,10 +551,10 @@ export default function App() {
   const sky = useOffice((s) => s.sky);
   const picture = useOffice((s) => !!s.scene);
   // Which office to show is known once the server has said whether the project draws its own.
-  const [known, setKnown] = useState(() => !!replayUrl());
+  const known = useOffice((s) => s.known);
 
   useEffect(() => {
-    if (replayUrl()) { startSun(); return; }
+    if (replayUrl()) { startSun(); useOffice.setState({ known: true }); return; }
     // the team: from the project's config or .claude/agents (when the server is running)
     resolveServer().then((base) => fetch(`${base}/team`, { signal: AbortSignal.timeout(1500) }))
       .then((r) => r.json())
@@ -569,7 +570,7 @@ export default function App() {
       .finally(() => {
         // the sun (and the question where this computer is, which it needs) belongs to the drawn office only
         if (!useOffice.getState().scene) startSun();
-        setKnown(true);
+        useOffice.setState({ known: true });
       });
   }, []);
   const replay = replayUrl();

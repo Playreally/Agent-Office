@@ -78,6 +78,7 @@ export const useOffice = create((set, get) => ({
   actions: [], // the project's own buttons (.agent-office.json "actions"): [{ id, label, restarts }]
   team: initialTeam,
   scene: null, // the project's picture office (scene/draw.js loadScene), when it has one
+  known: false, // whether it is known yet which office to show: the drawn one, or the project's picture
   layout: initialLayout,
   agents: agentsFor(initialTeam, initialLayout, initialMode === 'live'),
   feed: [],
