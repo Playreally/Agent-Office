@@ -268,6 +268,10 @@ The team comes from `team` in this file, otherwise from your project's `.claude/
 
 The office asks the browser for your location; if you decline it uses your IP's city ([ipapi.co](https://ipapi.co), [ipwho.is](https://ipwho.is)). Sunrise and sunset come from [sunrise-sunset.org](https://sunrise-sunset.org/api), and the sun's height is computed locally every 30 seconds. Pick **Day** or **Night** in the panel and no location is used at all. Nothing else leaves your machine.
 
+### Tasks from the card
+
+The office itself starts no work: "Give a task" copies a request for Claude Code. When the page is served by a server that answers `GET /hq/tasks?agent=<id>` with JSON, the card sends the task there instead and shows its answers and its pull request. Such a server must put its own sign-in in front of the office; [plaizcoins-hq](https://github.com/Playreally/plaizcoins-hq) is one.
+
 ### Who can talk to the server
 
 The server listens on loopback only, and it answers only pages opened from this computer: the office itself, or a dev server on `localhost` / `127.0.0.1`. A page of any other website that asks for `/events`, `/event`, `/team` or `/health` gets `403`, and so does a request that reaches the server under a name other than `127.0.0.1`, `localhost` or `[::1]` (DNS rebinding). Hooks, `ctl.mjs`, `run.mjs` and `curl` are not affected. The rules are in `plugin/office/origin.mjs`, covered by `node --test plugin/office/origin.test.mjs`. One thing no longer works: an office page opened straight from a file (`file://…/index.html`) cannot connect; open it from the server's address instead.
