@@ -451,6 +451,13 @@ body { background: var(--bg); }
 .turn code, .turn pre { font-family: ui-monospace, monospace; font-size: 0.8rem; background: rgba(255, 255, 255, 0.07); border-radius: 5px; padding: 1px 4px; }
 .turn pre { padding: 8px 10px; overflow-x: auto; margin: 4px 0; }
 .turn a, .task-pr a { color: var(--accent); }
+/* pictures and videos of an answer: of one height, so the list does not jump while they load */
+.files { list-style: none; margin: 8px 0 2px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 8px; }
+.files li { min-width: 0; border: 1px solid var(--panel-line); border-radius: 10px; overflow: hidden; background: rgba(0, 0, 0, 0.25); }
+.files img, .files video { display: block; width: 100%; height: 220px; object-fit: contain; background: #0b0d13; }
+.files p { margin: 0; padding: 6px 8px; display: grid; gap: 2px; font-size: 0.74rem; }
+.files bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.files p a { color: var(--accent); padding: 4px 0; }
 .task-now { margin: 0; display: flex; gap: 8px; align-items: center; font-size: 0.82rem; color: #f6bd73; }
 .task-pr { width: 100%; box-sizing: border-box; border: 1px solid var(--panel-line); border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; }
 .task-pr p { margin: 0 0 6px; }
