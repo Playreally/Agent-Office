@@ -2,6 +2,7 @@
 // settings (manage.js); each entry opens a sheet (Manage.jsx).
 import { useManage } from './manage.js';
 import { useOffice } from './store.js';
+import { useCounts } from './Screen.jsx';
 import { tr } from './text.js';
 
 const MENU = [
@@ -18,6 +19,9 @@ export default function Header() {
   const open = useManage((s) => s.open);
   const title = useOffice((s) => s.scene?.title) || tr('Agent Office');
   const working = useOffice((s) => Object.values(s.agents).filter((a) => a.state === 'working').length);
+  const conn = useOffice((s) => s.conn);
+  const c = useCounts();
+  const bad = c.critical + c.major;
   if (!on || !config) return null;
   const n = { team: config.team.length + 1, skills: config.skills.length };
   return (
@@ -31,6 +35,8 @@ export default function Header() {
         ))}
       </nav>
       <span className="hdr-side">
+        {conn === 'error' && <span className="hdr-bad">{tr('No connection')}</span>}
+        {bad > 0 && <button type="button" className="hdr-bad" onClick={() => open('system')}>{bad === 1 ? tr('1 problem') : tr('{n} problems', { n: bad })}</button>}
         <span className={`hdr-live ${working ? 'on' : ''}`}><i aria-hidden="true" />{working ? tr('{n} working', { n: working }) : tr('All quiet')}</span>
         <button type="button" className="hdr-out" onClick={signOut}>{tr('Sign out')}</button>
       </span>

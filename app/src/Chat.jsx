@@ -1,0 +1,108 @@
+// The open conversation with the manager, beside the office. He answers, or hands work to the team; each piece of work
+// shows here as it goes, and its answer and pull request come back here.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useOffice } from './store.js';
+import { ask, api, Answer, Pr, Task, when, LIVE } from './Tasks.jsx';
+import Icon from './Icon.jsx';
+import { spentLine } from './spent.js';
+import { tr } from './text.js';
+
+const DRAFT = 'agent-office-chat-draft';
+const saved = () => { try { return localStorage.getItem(DRAFT) ?? ''; } catch { return ''; } };
+const LONG = 900;
+
+function Said({ text }) {
+  const [all, setAll] = useState(false);
+  if (text.length <= LONG || all) return <Answer text={text} />;
+  return <><Answer text={`${text.slice(0, LONG).replace(/\s+\S*$/, '')} …`} /><button type="button" className="linkish" onClick={() => setAll(true)}>{tr('Show all')}</button></>;
+}
+
+export default function Chat() {
+  const agents = useOffice((s) => s.agents);
+  const call = useOffice((s) => s.chatCall);
+  const openProfile = useOffice((s) => s.openProfile);
+  const boss = agents.manager;
+  const [d, setD] = useState(null); // { chat, tasks }
+  const [text, setText] = useState(saved);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [fresh, setFresh] = useState(false); // "new conversation" asked
+  const list = useRef(null), box = useRef(null), timer = useRef(0), stick = useRef(true), seq = useRef(0);
+
+  const load = useCallback(async () => {
+    clearTimeout(timer.current);
+    const my = ++seq.current;
+    let wait = 10_000;
+    try {
+      const r = await ask('/hq/chat');
+      if (my !== seq.current) return;
+      setD(r); setError('');
+      if (LIVE.has(r.chat?.state) || r.tasks?.some((t) => LIVE.has(t.state))) wait = 2000;
+    } catch (e) { if (my !== seq.current) return; setError(e.message); setD((p) => p ?? { chat: null }); }
+    timer.current = setTimeout(load, wait);
+  }, []);
+  useEffect(() => { useOffice.setState({ chatOpen: true }); load(); return () => { seq.current++; clearTimeout(timer.current); useOffice.setState({ chatOpen: false }); }; }, [load]);
+  useEffect(() => { if (call) box.current?.focus(); }, [call]);
+  useEffect(() => { try { localStorage.setItem(DRAFT, text); } catch { /* private window */ } }, [text]);
+  // new lines are shown, unless someone scrolled up to read
+  const { chat, tasks = [] } = d ?? {};
+  const mark = `${chat?.id}|${chat?.turns.length}|${chat?.state}`;
+  useLayoutEffect(() => { if (stick.current && list.current) list.current.scrollTop = list.current.scrollHeight; }, [mark]);
+  useLayoutEffect(() => { const b = box.current; if (b) { b.style.height = 'auto'; b.style.height = `${Math.min(180, b.scrollHeight + 2)}px`; } }, [text]);
+
+  const doing = async (fn) => { setBusy(true); setError(''); try { await fn(); await load(); } catch (e) { setError(e.message); } setBusy(false); };
+  const send = () => { if (text.trim() && !busy) { stick.current = true; doing(async () => { await ask('/hq/chat', { text }); setText(''); }); } };
+  const live = LIVE.has(chat?.state);
+  const task = (id) => tasks.find((t) => t.id === id);
+  const running = tasks.filter((t) => LIVE.has(t.state));
+  const name = boss?.name ?? tr('The manager');
+  const last = new Map(); // the latest answer of each piece of work carries its pull request
+  for (const [i, x] of (chat?.turns ?? []).entries()) if (x.who === 'worker') last.set(x.task, i);
+
+  return (
+    <aside className="panel chat" aria-label={tr('Chat with {name}', { name })}>
+      <header className="chat-head">
+        <span className="dept-face" style={{ background: boss?.color }}><Icon kind="manager" size={18} /></span>
+        <div><h1 dir="auto">{name}</h1><p>{live ? tr('Manager · working') : running.length ? tr('Manager · {n} at work for you', { n: running.length }) : tr('Manager')}</p></div>
+        {chat && !live && (fresh
+          ? <span className="chat-new">{tr('Start over?')} <button type="button" className="link" disabled={busy} onClick={() => { setFresh(false); doing(() => ask('/hq/chat/new', {})); }}>{tr('Yes')}</button><button type="button" className="link" onClick={() => setFresh(false)}>{tr('No')}</button></span>
+          : <button type="button" className="chat-x" title={tr('A new conversation: he starts without this one in mind')} onClick={() => setFresh(true)}>{tr('New chat')}</button>)}
+      </header>
+
+      <div className="chat-list" ref={list} role="log" onScroll={(e) => { const n = e.currentTarget; stick.current = n.scrollHeight - n.scrollTop - n.clientHeight < 60; }}>
+        {d && !chat && <div className="chat-empty"><b>{tr('Tell {name} what you need.', { name })}</b><p>{tr('He answers, or hands the work to whoever it belongs to. Their answers and pull requests come back here.')}</p></div>}
+        {(chat?.turns ?? []).map((x, i) => {
+          if (x.who === 'assign') {
+            const t = task(x.task);
+            return (
+              <div key={i} className="chat-work">
+                <p><Icon kind={agents[x.agent]?.kind} size={13} /> {tr('Handed to')} <button type="button" className="linkish" onClick={() => openProfile(x.agent)}>{agents[x.agent]?.name ?? x.agent}</button></p>
+                {t ? <ul className="tasks"><Task t={t} reload={load} /></ul> : <span dir="auto">{x.text}</span>}
+              </div>
+            );
+          }
+          const who = x.who === 'worker' ? agents[x.agent] : null;
+          const t = who && last.get(x.task) === i ? task(x.task) : null;
+          return (
+            <div key={i} className={`msg ${x.who}`}>
+              {who && <b className="msg-who" style={{ color: who.color }}>{who.name} <em>{who.title}</em></b>}
+              <Said text={x.text} />
+              {t && [t.pr, ...(t.more ?? []), t.ask].filter(Boolean).map((p) => <Pr key={`${p.repo}#${p.number}`} t={t} p={p} busy={busy} act={(what, body) => doing(() => api(`/${t.id}/${what}`, body))} />)}
+              <time>{when(x.at)}</time>
+            </div>
+          );
+        })}
+        {chat && [chat.pr, ...(chat.more ?? []), chat.ask].filter(Boolean).map((p) => <Pr key={`${p.repo}#${p.number}`} t={chat} p={p} busy={busy} act={(what, body) => doing(() => api(`/${chat.id}/${what}`, body))} />)}
+        {live && <p className="chat-now"><span className="dots"><i /><i /><i /></span><span>{chat.now || tr('Thinking…')}</span><button type="button" className="link" disabled={busy} onClick={() => doing(() => api(`/${chat.id}/stop`, {}))}>{tr('Stop')}</button></p>}
+      </div>
+
+      {error && <p className="task-error" role="alert">{error}</p>}
+      <form className="chat-box" onSubmit={(e) => { e.preventDefault(); send(); }}>
+        <textarea ref={box} rows={1} dir="auto" value={text} placeholder={tr('Write to {name}…', { name })} aria-label={tr('Write to {name}…', { name })} onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); } }} />
+        <button disabled={busy || !text.trim()} aria-label={tr('Send')}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20V5M5 12l7-7 7 7" /></svg></button>
+      </form>
+      {chat?.usage && <p className="chat-spent" title={tr('What this conversation used, without the team\'s work: an estimate at list prices')}>{spentLine(chat.usage)}</p>}
+    </aside>
+  );
+}

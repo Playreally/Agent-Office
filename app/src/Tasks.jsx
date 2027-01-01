@@ -1,14 +1,15 @@
 // Tasks in a person's card, when the office is served by a server that can run them (/hq/tasks).
 // The plain local office has no such server: the card then only copies the request, as before.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { tr, LOCALE } from './text.js';
+import { tr, LOCALE, dirOf } from './text.js';
 import { spentLine } from './spent.js';
 
-const LIVE = new Set(['queued', 'running']);
+export const LIVE = new Set(['queued', 'running']);
 const STATE = { queued: 'waiting', running: 'working', done: 'done', failed: 'did not finish', stopped: 'stopped', interrupted: 'interrupted' };
 
-async function api(path, body) {
-  const r = await fetch(`/hq/tasks${path}`, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+export const api = (path, body) => ask(`/hq/tasks${path}`, body);
+export async function ask(url, body) {
+  const r = await fetch(url, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
   if (r.status === 401) { location.assign('/hq/login'); throw new Error(tr('Sign in again.')); }
   if (!String(r.headers.get('content-type')).includes('application/json')) throw Object.assign(new Error(tr('No answer from the server.')), { none: r.ok || r.status === 404 });
   const j = await r.json();
@@ -16,7 +17,7 @@ async function api(path, body) {
   return j;
 }
 
-// The tasks of one agent -> { on: null (not known yet) | true | false, tasks, reload }
+// The tasks of one agent, or of several ("a,b,c") -> { on: null (not known yet) | true | false, tasks, reload }
 export function useTasks(agent) {
   const [s, set] = useState({ on: null, tasks: [] });
   const again = useRef(() => {});
@@ -29,9 +30,9 @@ export function useTasks(agent) {
       const my = ++seq;
       let wait = 12_000;
       try {
-        const { tasks } = await api(`?agent=${encodeURIComponent(agent)}`);
+        const { tasks, about = [] } = await api(agent.includes(',') ? `?agents=${agent}` : `?agent=${encodeURIComponent(agent)}`);
         if (gone || my !== seq) return;
-        set({ on: true, tasks, error: '' });
+        set({ on: true, tasks, about, error: '' });
         if (tasks.some((t) => LIVE.has(t.state))) wait = 2500;
       } catch (e) {
         if (gone || my !== seq) return;
@@ -56,39 +57,39 @@ const inline = (text) => text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`|\[[^\]\n]+\]\(ht
   if (!url) return p;
   return <span key={i}><a href={url} target="_blank" rel="noopener noreferrer">{m ? m[1] : url}</a>{m ? '' : p.slice(url.length)}</span>;
 });
-function Answer({ text }) {
+export function Answer({ text }) {
   return text.split(/(```[\s\S]*?```)/g).map((part, i) => {
     if (part.startsWith('```')) return <pre key={i} dir="ltr">{part.replace(/^```[^\n]*\n?|```$/g, '')}</pre>;
     return part.split('\n').map((l, j) => {
       if (!l.trim()) return null;
       const h = /^#{1,6}\s+(.*)/.exec(l);
       const li = /^\s*[-*]\s+(.*)/.exec(l);
-      return <p key={`${i}.${j}`} dir="auto" className={li ? 'li' : ''}>{h ? <b>{inline(h[1])}</b> : li ? <>• {inline(li[1])}</> : inline(l)}</p>;
+      return <p key={`${i}.${j}`} dir={dirOf(l)} className={li ? 'li' : ''}>{h ? <b>{inline(h[1])}</b> : li ? <>• {inline(li[1])}</> : inline(l)}</p>;
     });
   });
 }
 
-const when = (t) => new Date(t).toLocaleString(LOCALE, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+export const when = (t) => new Date(t).toLocaleString(LOCALE, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 
-function Pr({ t, p, act, busy }) {
+export function Pr({ t, p, act, busy }) {
   const [sure, setSure] = useState('');
   useEffect(() => setSure(''), [t.updated]); // new work: the question is asked again
   const open = p.state === 'open' && !LIVE.has(t.state);
   const status = p.state !== 'open' ? p.state : p.conflict ? 'conflicts with main' : p.draft ? 'draft' : { none: 'waiting for CI', running: 'CI is running', passed: 'CI passed', failed: 'CI failed' }[p.checks];
   return (
     <div className="task-pr">
-      <p><a href={p.url} target="_blank" rel="noopener noreferrer">PR #{p.number} ↗</a> <span dir="auto">{p.title}</span></p>
+      <p><a href={p.url} target="_blank" rel="noopener noreferrer">{p.repoName ? `${p.repoName} ` : 'PR '}#{p.number} ↗</a> <span dir="auto">{p.title}</span></p>
       <p className="card-hint">{p.files === 1 ? tr('1 file') : tr('{n} files', { n: p.files })} · {status}{p.touches?.length > 0 && <b className="task-touch"> · {tr('touches {what}', { what: p.touches.join(', ') })}</b>}</p>
       {open && p.notes && <div className="task-notes"><Answer text={p.notes} /></div>}
-      {open && p.draft && <button type="button" className="card-btn" disabled={busy} onClick={() => act('ready', { number: p.number })}>{tr('Ready: run CI')}</button>}
+      {open && p.draft && <button type="button" className="card-btn" disabled={busy} onClick={() => act('ready', { number: p.number, repo: p.repo })}>{tr('Ready: run CI')}</button>}
       {open && !p.draft && p.checks === 'passed' && !p.conflict && (sure === p.sha
-        ? <div className="card-row"><button type="button" className="card-btn main" disabled={busy} onClick={() => { setSure(''); act('merge', { sha: p.sha, number: p.number }); }}>{tr('Yes, merge: it goes to {where}', { where: p.goesTo || 'dev' })}</button><button type="button" className="card-btn" onClick={() => setSure('')}>{tr('Not now')}</button></div>
+        ? <div className="card-row"><button type="button" className="card-btn main" disabled={busy} onClick={() => { setSure(''); act('merge', { sha: p.sha, number: p.number, repo: p.repo }); }}>{tr('Yes, merge: it goes to {where}', { where: p.goesTo || 'dev' })}</button><button type="button" className="card-btn" onClick={() => setSure('')}>{tr('Not now')}</button></div>
         : <button type="button" className="card-btn main" disabled={busy} onClick={() => setSure(p.sha)}>{tr('Merge')}</button>)}
     </div>
   );
 }
 
-function Task({ t, first, reload }) {
+export function Task({ t, who, first, reload }) {
   const [open, setOpen] = useState(first);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -102,13 +103,13 @@ function Task({ t, first, reload }) {
   return (
     <li className="task">
       <button type="button" className="task-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span dir="auto">{t.title}</span><i className={`task-st ${t.state}`}>{STATE[t.state] ?? t.state}</i>
+        <span dir={who ? 'auto' : dirOf(t.title)}>{who && <b className="task-who">{who}</b>}<bdi dir={dirOf(t.title)}>{t.title}</bdi></span>{t.aboutName && <i className="task-about">{t.aboutName}</i>}<i className={`task-st ${t.state}`}>{STATE[t.state] ?? t.state}</i>
       </button>
       {open && (
         <div className="task-body">
           {t.turns.map((x, i) => <div key={i} className={`turn ${x.who}`}><time>{when(x.at)}</time><Answer text={x.text} /></div>)}
           {live && <p className="task-now"><span className="sv-dot" />{t.state === 'queued' ? tr('Waiting for a free place') : t.now || tr('Starting…')}</p>}
-          {[t.pr, t.ask].filter(Boolean).map((p) => <Pr key={p.number} t={t} p={p} act={act} busy={busy} />)}
+          {[t.pr, ...(t.more ?? []), t.ask].filter(Boolean).map((p) => <Pr key={`${p.repo}#${p.number}`} t={t} p={p} act={act} busy={busy} />)}
           {t.usage && <p className="card-hint task-usage" title={tr('What this task used so far: an estimate at list prices')}>{spentLine(t.usage)}</p>}
           {error && <p className="task-error" role="alert">{error}</p>}
           {live ? <button type="button" className="card-btn" disabled={busy} onClick={() => act('stop')}>{tr('Stop')}</button>
@@ -124,18 +125,31 @@ function Task({ t, first, reload }) {
   );
 }
 
-export function GiveTask({ agent, name, tasks, error: offline, reload }) {
+// `people`: the card of a department, where you choose whom you write to. `about`: what a task can be about, when the
+// server works on more than one thing; the first is the usual one.
+export function GiveTask({ agent: only, name: onlyName, people, about = [], tasks, error: offline, reload }) {
+  const [to, setTo] = useState(people?.[0]?.id);
+  const [on, setOn] = useState('');
+  const agent = people ? (people.some((a) => a.id === to) ? to : people[0]?.id) : only;
+  const name = people ? people.find((a) => a.id === agent)?.name : onlyName;
+  const topic = on || about[0]?.id;
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const give = async () => {
     setBusy(true); setError('');
-    try { await api('', { agent, text }); setText(''); } catch (e) { setError(e.message); }
+    try { await api('', { agent, text, ...(about.length > 1 ? { about: topic } : {}) }); setText(''); } catch (e) { setError(e.message); }
     setBusy(false); reload();
   };
   return (
     <>
-      <h3>{tr('Give a task')}</h3>
+      <h3>{people ? tr('Talk to them') : tr('Give a task')}</h3>
+      {(people?.length > 1 || about.length > 1) && (
+        <div className="give-row">
+          {people?.length > 1 && <div className="pick" role="group" aria-label={tr('To')}>{people.map((a) => <button key={a.id} type="button" className={agent === a.id ? 'on' : ''} aria-pressed={agent === a.id} onClick={() => setTo(a.id)}>{a.name}</button>)}</div>}
+          {about.length > 1 && <div className="pick about" role="group" aria-label={tr('About')}><span>{tr('About')}</span>{about.map((x) => <button key={x.id} type="button" className={topic === x.id ? 'on' : ''} aria-pressed={topic === x.id} title={x.hint} onClick={() => setOn(x.id)}>{x.name}</button>)}</div>}
+        </div>
+      )}
       <textarea className="card-task" rows={3} dir="auto" value={text} placeholder={tr('What should {name} do?', { name })} aria-label={tr('Give a task')}
         onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && text.trim() && !busy) give(); }} />
       <div className="card-row">

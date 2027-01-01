@@ -1,11 +1,13 @@
 // The picture office on screen: one canvas with the building and the people, name tags over it, zoom and drag.
 // What each person does comes from the same store as the 3D office: where they are walking to, and whether they
 // work, think, talk, wait or have a problem. This file only turns that into pictures.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useOffice, positions } from '../store.js';
 import { createPainter } from './draw.js';
 import { SEV, visibleSev, rank, maxSev } from '../severity.js';
 import { STATE_LABEL, tr } from '../text.js';
+import { signsFor } from '../depts.js';
+import Icon from '../Icon.jsx';
 
 const WALK = 0.62; // walking speed: this many times the person's own height, each second
 const FPS = 30;
@@ -55,6 +57,9 @@ export default function SceneStage() {
   const wrap = useRef(null);
   const canvas = useRef(null);
   const tags = useRef({});
+  const team = useOffice((s) => s.team);
+  const signs = useMemo(() => signsFor(layout, team), [layout, team]);
+  const posts = useRef({}); // the signs' elements, each with its point of the picture
   const view = useRef({ zoom: 0, cx: layout.W / 2, cy: layout.H / 2 }); // zoom 0: not chosen yet (see fit)
   const hover = useRef(null);
   const [hovered, setHovered] = useState(null);
@@ -151,6 +156,8 @@ export default function SceneStage() {
       g.fillStyle = 'rgba(8, 12, 16, 0.5)'; g.fillRect(0, 0, w, h);
       g.setTransform(k * dpr, 0, 0, k * dpr, ox * dpr, oy * dpr);
       g.drawImage(painter.background, 0, 0);
+
+      for (const { n, x, y } of Object.values(posts.current)) n.style.transform = `translate(${(x * k + ox).toFixed(1)}px, ${(y * k + oy).toFixed(1)}px) translate(-50%, 0)`;
 
       const people = [];
       for (const a of Object.values(S.agents)) {
@@ -303,7 +310,8 @@ export default function SceneStage() {
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerup', onUp);
     el.addEventListener('pointercancel', onUp);
-    el.addEventListener('wheel', onWheel, { passive: false });
+    const box = wrap.current; // over a sign the wheel works too
+    box.addEventListener('wheel', onWheel, { passive: false });
     el.addEventListener('dblclick', onDouble);
     view.current.by = zoomBy; view.current.reset = onDouble;
 
@@ -314,7 +322,7 @@ export default function SceneStage() {
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerup', onUp);
       el.removeEventListener('pointercancel', onUp);
-      el.removeEventListener('wheel', onWheel);
+      box.removeEventListener('wheel', onWheel);
       el.removeEventListener('dblclick', onDouble);
     };
   }, [layout]);
@@ -322,6 +330,23 @@ export default function SceneStage() {
   return (
     <div className="pic" ref={wrap}>
       <canvas ref={canvas} />
+      <div className={`pic-signs ${tiny ? 'tiny' : ''}`}>
+        {signs.plates.map((p) => {
+          const a = agents[p.id];
+          return a && (
+            <button key={p.id} type="button" className={`plate ${hovered === p.id || selected === p.id ? 'on' : ''}`} ref={(n) => { if (n) posts.current[`p:${p.id}`] = { n, x: p.x, y: p.y }; else delete posts.current[`p:${p.id}`]; }}
+              title={tr('{name} · {role}', { name: a.name, role: a.title })} aria-label={tr('{name} · {role}', { name: a.name, role: a.title })} onClick={() => useOffice.getState().openProfile(p.id)}>
+              <i style={{ background: a.color }}><Icon kind={a.kind} size={10} /></i><span dir="auto">{a.title}</span>
+            </button>
+          );
+        })}
+        {signs.signs.map((s) => (
+          <button key={s.key} type="button" className="sign" ref={(n) => { if (n) posts.current[`s:${s.key}`] = { n, x: s.x, y: s.y }; else delete posts.current[`s:${s.key}`]; }}
+            title={s.ids.map((id) => agents[id]?.name).filter(Boolean).join(', ')} onClick={() => useOffice.getState().openDept(s.name)}>
+            <Icon kind={s.manager ? 'manager' : 'dept'} size={14} /><span dir="auto">{s.name}</span><b>{s.ids.length}</b>
+          </button>
+        ))}
+      </div>
       <div className={`pic-tags ${tiny ? 'tiny' : ''}`}>
         {ids.split(',').filter(Boolean).map((id) => {
           const a = agents[id];
