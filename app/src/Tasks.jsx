@@ -2,6 +2,7 @@
 // The plain local office has no such server: the card then only copies the request, as before.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { tr, LOCALE } from './text.js';
+import { spentLine } from './spent.js';
 
 const LIVE = new Set(['queued', 'running']);
 const STATE = { queued: 'waiting', running: 'working', done: 'done', failed: 'did not finish', stopped: 'stopped', interrupted: 'interrupted' };
@@ -108,6 +109,7 @@ function Task({ t, first, reload }) {
           {t.turns.map((x, i) => <div key={i} className={`turn ${x.who}`}><time>{when(x.at)}</time><Answer text={x.text} /></div>)}
           {live && <p className="task-now"><span className="sv-dot" />{t.state === 'queued' ? tr('Waiting for a free place') : t.now || tr('Starting…')}</p>}
           {t.pr && <Pr t={t} act={act} busy={busy} />}
+          {t.usage && <p className="card-hint task-usage" title={tr('What this task used so far: an estimate at list prices')}>{spentLine(t.usage)}</p>}
           {error && <p className="task-error" role="alert">{error}</p>}
           {live ? <button type="button" className="card-btn" disabled={busy} onClick={() => act('stop')}>{tr('Stop')}</button>
             : t.pr?.state !== 'merged' && (

@@ -6,12 +6,17 @@ import { startSim, stopSim } from './sim.js';
 import { startLive, stopLive, handleEvent, resolveServer } from './live.js';
 import { startSun } from './sun.js';
 import { useTasks, GiveTask } from './Tasks.jsx';
+import ProjectActions from './Actions.jsx';
+import Header from './Header.jsx';
+import { useManage, modelName } from './manage.js';
 import { replayUrl, startReplay, stopReplay } from './replay.js';
 import SceneStage from './scene/Stage.jsx';
 import { openScene } from './scene/open.js';
 
 // The drawn 3D office is loaded only when it is the one shown.
 const Scene3D = lazy(() => import('./Scene3D.jsx'));
+// The sheets of the header, only where a server keeps the office's settings, and only once one is opened.
+const Sheets = lazy(() => import('./Manage.jsx'));
 
 const CONN = {
   off: [tr('Not connected'), '#8f9bb3'],
@@ -342,71 +347,6 @@ function Panel() {
   );
 }
 
-// The project's own buttons (.agent-office.json "actions"). Each one runs one script of the project on this
-// computer. An action that restarts the office leaves this page without a server for a moment: the page waits for
-// the new one (it may come up on another port) and reloads itself.
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const healthAt = (base) => fetch(`${base}/health`, { signal: AbortSignal.timeout(900) })
-  .then((r) => r.json()).then((j) => (j?.name === 'agent-office' ? j : null)).catch(() => null);
-async function waitForNewOffice(home, oldPid, say) {
-  const bases = [home];
-  // a local office may come back on another port; one served from a real address comes back there
-  if (/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|$)/.test(home)) for (let p = 4777; p <= 4790; p++) { const b = `http://127.0.0.1:${p}`; if (b !== home) bases.push(b); }
-  const until = Date.now() + 240_000;
-  let gone = false;
-  while (Date.now() < until) {
-    await sleep(700);
-    const found = (await Promise.all(bases.map(async (b) => ({ b, h: await healthAt(b) })))).find((x) => x.h);
-    if (!found) { gone = true; say(tr('The office is restarting…')); continue; }
-    if (found.h.pid !== oldPid || gone) {
-      say(tr('The office is back. Reloading…'));
-      await sleep(600);
-      if (found.b === home) location.reload(); else location.replace(`${found.b}/${location.search}`);
-      return true;
-    }
-  }
-  return false;
-}
-function ProjectActions() {
-  const actions = useOffice((s) => s.actions);
-  const [busy, setBusy] = useState(null); // { label, text } while an action that restarts the office runs
-  const [note, setNote] = useState(null); // { text, bad } after the others
-  if (!actions.length) return null;
-  const run = async (a) => {
-    setNote(null);
-    try {
-      const home = await resolveServer();
-      const before = await healthAt(home);
-      if (a.restarts) setBusy({ label: a.label, text: tr('Starting…') });
-      const r = await fetch(`${home}/action/${a.id}`, { method: 'POST' });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
-      if (!a.restarts) { setNote({ text: tr('{label}: started', { label: a.label }) }); return; }
-      const back = await waitForNewOffice(home, before?.pid, (text) => setBusy({ label: a.label, text }));
-      if (!back) throw new Error(tr('The office did not come back. Start it again from the project.'));
-    } catch (e) {
-      setBusy(null);
-      setNote({ text: e.message, bad: true });
-    }
-  };
-  return (
-    <div className="proj-actions">
-      {actions.map((a) => <button key={a.id} type="button" className="proj-btn" disabled={!!busy} onClick={() => run(a)}>{a.restarts ? '⟳ ' : ''}{a.label}</button>)}
-      {note && <span className={`proj-note ${note.bad ? 'bad' : ''}`}>{note.text}</span>}
-      {busy && (
-        <div className="card-veil">
-          <section className="card proj-wait" role="alertdialog" aria-live="polite">
-            <span className="proj-spin" />
-            <h2>{busy.label}</h2>
-            <p>{busy.text}</p>
-            <p className="card-hint">{tr('This page reloads by itself when the office is back.')}</p>
-          </section>
-        </div>
-      )}
-    </div>
-  );
-}
-
 // A click on someone in the list opens their card: who they are, what they are doing now, and what you can do.
 // "About" and "links" come from the team entry (.agent-office.json: description, links: [{ label, url }]).
 const webLink = (l) => l && typeof l.label === 'string' && /^https?:\/\//i.test(String(l.url || ''));
@@ -422,6 +362,8 @@ function AgentCard() {
   const [task, setTask] = useState('');
   const [copied, setCopied] = useState('');
   const given = useTasks(id);
+  const managed = useManage((s) => (s.on ? s.config : null));
+  const manage = useManage((s) => s.open);
   useEffect(() => { setTask(''); setCopied(''); }, [id]);
   useEffect(() => {
     if (!id) return undefined;
@@ -442,6 +384,9 @@ function AgentCard() {
   const mine = Object.values(services).filter((s) => s.agent === id && s.state !== 'removed');
   const recent = a.log.filter((l) => atLeast(l.severity ?? 'info', settings.feedMin)).slice(0, 8);
   const request = id === 'manager' ? task.trim() : `Use the ${id} agent for this: ${task.trim()}`;
+  // what they work with, where the office keeps its own settings
+  const own = managed && (id === 'manager' ? { model: managed.defaults.model, effort: managed.defaults.effort, skills: [] } : managed.team.find((w) => w.id === id));
+  const engine = own && [own.model ? modelName(own.model) : tr('Default model'), own.effort && tr('{level} effort', { level: own.effort }), own.skills.length > 0 && (own.skills.length === 1 ? tr('1 skill') : tr('{n} skills', { n: own.skills.length }))].filter(Boolean).join(' · ');
   const copy = async () => {
     try { await navigator.clipboard.writeText(request); setCopied('ok'); } catch { setCopied('manual'); }
   };
@@ -460,6 +405,7 @@ function AgentCard() {
         </header>
 
         {about && <p className="card-about">{about}</p>}
+        {engine && <p className="card-engine">{engine}</p>}
 
         <h3>{tr('Now')}</h3>
         <p className="card-now" dir="auto">{now}</p>
@@ -512,6 +458,7 @@ function AgentCard() {
         </>}
 
         <div className="card-actions">
+          {own && <button type="button" className="card-btn" onClick={() => { closeProfile(); manage('team', id); }}>{tr('Edit…')}</button>}
           {!picture && <button type="button" className="card-btn" onClick={() => { if (selected !== id) select(id); closeProfile(); }}>{tr('Follow with the camera')}</button>}
           {!picture && selected === id && <button type="button" className="card-btn" onClick={() => select(id)}>{tr('Stop following')}</button>}
           {a.errors > 0 && <button type="button" className="card-btn" onClick={() => clearErrors(id)}>{tr('Clear alerts ({n})', { n: a.errors })}</button>}
@@ -573,6 +520,9 @@ export default function App() {
         useOffice.setState({ known: true });
       });
   }, []);
+  const managed = useManage((s) => s.on === true && !!s.config);
+  const sheet = useManage((s) => s.sheet);
+  useEffect(() => { if (!replayUrl()) useManage.getState().load(); }, []);
   const replay = replayUrl();
   useEffect(() => {
     if (!replay) return;
@@ -587,13 +537,15 @@ export default function App() {
   }, [mode, replay]);
 
   return (
-    <div className={`app ${picture || sky.lamps > 0.5 ? 'night' : 'day'}`}>
+    <div className={`app ${picture || sky.lamps > 0.5 ? 'night' : 'day'} ${managed ? 'managed' : ''}`}>
+      <Header />
       <div className="stage" style={picture ? { background: '#0b1116' } : { background: `linear-gradient(180deg, ${sky.top} 0%, ${sky.horizon} 70%)` }}>
         {picture ? <SceneStage /> : known ? <Suspense fallback={<div />}><Scene3D /></Suspense> : <div />}
         <AlertBanner />
       </div>
       <Panel />
       <AgentCard />
+      {sheet && <Suspense fallback={null}><Sheets /></Suspense>}
     </div>
   );
 }
