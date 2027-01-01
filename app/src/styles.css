@@ -94,7 +94,7 @@ body { background: var(--bg); }
 .log .empty { color: var(--muted); display: block; }
 @keyframes slide { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
-/* ---------- 3D ichidagi yorliqlar ---------- */
+/* ---------- labels inside the 3D scene ---------- */
 .tag-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; transform: translateY(-50%); }
 .tag {
   display: flex; align-items: center; gap: 6px; white-space: nowrap;
@@ -131,7 +131,7 @@ body { background: var(--bg); }
   .panel { margin: 0 8px 8px; }
 }
 
-/* ---------- quyosh ---------- */
+/* ---------- the sun ---------- */
 .sun { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--panel-line); }
 .sun-top { display: flex; align-items: center; gap: 10px; }
 .seg3 { grid-template-columns: 1fr 1fr 1fr; flex: 1; }
@@ -143,7 +143,7 @@ body { background: var(--bg); }
 .time input { width: 100%; accent-color: var(--accent); }
 .time .link { align-self: flex-start; margin: 0; }
 
-/* ---------- xizmatlar ---------- */
+/* ---------- services ---------- */
 .services h2, .log h2 { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
 .services ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .sv { display: grid; grid-template-columns: 10px 18px 1fr auto auto; gap: 8px; align-items: center; font-size: 0.78rem; padding: 6px 9px; border-radius: 9px; background: var(--card); border: 1px solid var(--panel-line); }
@@ -156,7 +156,7 @@ body { background: var(--bg); }
 .sv-down .sv-state, .sv-unhealthy .sv-state, .sv-restarting .sv-state { color: #ff8088; font-weight: 600; }
 .sv-stopped .sv-dot { background: #6b7385; box-shadow: none; }
 
-/* ---------- muammolar ---------- */
+/* ---------- problems ---------- */
 .sub-bad { color: #ff6b74; font-weight: 600; }
 .agent-row.bad { border-color: rgba(255, 60, 70, 0.6); background: rgba(255, 45, 58, 0.12); animation: badpulse 1.2s infinite; }
 .agent-row.bad .task { color: #ff9aa0; }
@@ -190,7 +190,7 @@ body { background: var(--bg); }
 .bubble.ok { background: #1f8a5b; color: #fff; }
 .bubble.ok::after { border-top-color: #1f8a5b; }
 
-/* ---------- boshliq ---------- */
+/* ---------- boss mode ---------- */
 .boss-row { display: flex; flex-direction: column; gap: 8px; }
 .boss-btn {
   display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
@@ -259,7 +259,7 @@ body { background: var(--bg); }
 .replay-bar { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-top: 4px; }
 .replay-bar i { display: block; height: 100%; background: #7c9cff; transition: width 0.4s; }
 
-/* ---------- xatolik darajalari ---------- */
+/* ---------- error levels ---------- */
 :root {
   --sev-minor: #EAB308; --sev-minor-t: #FACC15;
   --sev-moderate: #F97316; --sev-moderate-t: #FB923C;
@@ -298,7 +298,7 @@ body { background: var(--bg); }
 .errs-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.72rem; color: #5f6778; flex-wrap: wrap; }
 .errs-foot .link { margin: 0; }
 
-/* agent qatorlari va holat belgisi */
+/* the agents' rows and the state badge */
 .agent-row[class*="sev-"]:not(.bad) { border-color: color-mix(in srgb, var(--sev) 70%, transparent); background: color-mix(in srgb, var(--sev) 10%, transparent); }
 .agent-row.bad[class*="sev-"] { border-color: var(--sev-t); background: color-mix(in srgb, var(--sev) 22%, transparent); }
 .agent-row.bad.sev-critical { animation: critpulse 0.9s infinite; }
@@ -307,13 +307,13 @@ body { background: var(--bg); }
 .agent-row[class*="sev-"] .task { color: var(--sev-t); }
 @keyframes critpulse { 50% { box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.45), 0 0 18px rgba(185, 28, 28, 0.5); } }
 
-/* xizmatlar */
+/* services */
 .sv[class*="sev-"] { border-color: color-mix(in srgb, var(--sev) 70%, transparent); background: color-mix(in srgb, var(--sev) 12%, transparent); }
 .sv[class*="sev-"] .sv-dot { background: var(--sev-t); box-shadow: 0 0 10px var(--sev-t); }
 .sv.sev-major .sv-dot, .sv.sev-critical .sv-dot { animation: blink 0.8s infinite; }
 .sv[class*="sev-"] .sv-state { color: var(--sev-t); font-weight: 600; }
 
-/* lenta */
+/* the feed */
 .log li[class*="sev-"] span { color: var(--sev-t); }
 .sev-tag { font-style: normal; font-size: 0.64rem; font-weight: 700; padding: 0 5px; border-radius: 4px; margin-right: 6px; background: var(--sev); color: #fff; vertical-align: 1px; }
 .sev-minor .sev-tag { color: #2a2000; }
@@ -325,7 +325,7 @@ body { background: var(--bg); }
 .alert.sev-critical { box-shadow: 0 0 0 2px var(--sev-critical-glow), 0 10px 40px rgba(185, 28, 28, 0.6); animation: alertin 0.3s ease-out, shake 0.5s 0.3s, critpulse 0.9s 0.8s infinite; }
 .alert-sev { font-style: normal; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.85; }
 
-/* 3D yorliqlar */
+/* 3D labels */
 .tag.flag { border-color: var(--sev-t); box-shadow: 0 0 0 1px var(--sev), 0 4px 14px rgba(0, 0, 0, 0.25); }
 .tag.flag .tag-state { color: var(--sev-t); }
 .tag-flag { color: var(--sev-t); font-size: 12px; }
@@ -334,7 +334,6 @@ body { background: var(--bg); }
 .bubble[class*="sev-"]::after { border-top-color: var(--sev); }
 .bubble.sev-minor { color: #2a2000; }
 
-/* ---------- EN | UZ ---------- */
 .premium-link { display: block; text-align: center; font: 700 12px 'Inter', system-ui, sans-serif; color: #11141b; background: linear-gradient(90deg, #f0b43a, #f7d27a); border-radius: 10px; padding: 8px 10px; text-decoration: none; margin: 8px 0 2px; }
 .premium-link:hover { filter: brightness(1.05); }
 .premium-hint { font: 500 11px 'Inter', system-ui, sans-serif; color: #8f9bb3; margin: 8px 0 2px; }

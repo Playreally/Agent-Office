@@ -102,7 +102,7 @@ export function startDocker(config, emit, status, resolve, sev) {
     // Containers that were removed
     for (const [name, t] of tracked) {
       if (!seen.has(name) && t.state !== 'removed') {
-        emit({ hook: 'Service', id: `docker:${name}`, name, kind: 'docker', agent: t.agent, state: 'removed', prev: t.state, detail: 'Konteyner o‘chirildi' });
+        emit({ hook: 'Service', id: `docker:${name}`, name, kind: 'docker', agent: t.agent, state: 'removed', prev: t.state, detail: 'Container removed' });
         t.state = 'removed';
         t.logs?.kill();
       }

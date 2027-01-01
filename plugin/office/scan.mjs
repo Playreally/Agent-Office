@@ -43,7 +43,7 @@ for (const f of has(/(^|\/)pubspec\.yaml$/)) {
   r.commands.add('flutter test').add('flutter analyze');
 }
 if (has(/(^|\/)(ios\/Runner\.xcodeproj|android\/app\/build\.gradle(\.kts)?)$/).length && !roles.has('flutter')) {
-  role('mobile', 'mobile').evidence.add('ios/ yoki android/ papkasi');
+  role('mobile', 'mobile').evidence.add('an ios/ or android/ folder');
 }
 
 // --- JavaScript / TypeScript packages
@@ -82,7 +82,7 @@ for (const f of has(/(^|\/)(requirements[^/]*\.txt|pyproject\.toml|Pipfile)$/)) 
   if (/django|flask|fastapi|starlette|sanic|aiohttp/.test(t)) { const r = role('backend', 'backend'); r.evidence.add(`${f} (Python web)`); r.paths.add(dirOf(f)); r.commands.add('pytest'); }
   if (/torch|tensorflow|scikit|sklearn|pandas|numpy|transformers|xgboost|lightgbm|jupyter/.test(t)) { const r = role('ml', 'data'); r.evidence.add(`${f} (ML/Data)`); r.paths.add(dirOf(f)); }
 }
-if (has(/\.ipynb$/).length) role('ml', 'data').evidence.add(`${has(/\.ipynb$/).length} ta notebook`);
+if (has(/\.ipynb$/).length) role('ml', 'data').evidence.add(`${has(/\.ipynb$/).length} notebook(s)`);
 
 // --- DevOps
 const compose = has(/(^|\/)(docker-)?compose[^/]*\.ya?ml$/);
@@ -98,7 +98,7 @@ if (testDirs.length) { const r = role('qa', 'qa'); testDirs.slice(0, 3).forEach(
 
 // --- Docs
 if (has(/(^|\/)(mkdocs\.yml|docusaurus\.config\.[jt]s)$/).length || has(/^docs\/.+\.mdx?$/).length > 10) {
-  role('docs', 'docs').evidence.add(has(/(^|\/)(mkdocs\.yml|docusaurus\.config\.[jt]s)$/)[0] || 'docs/ papkasi');
+  role('docs', 'docs').evidence.add(has(/(^|\/)(mkdocs\.yml|docusaurus\.config\.[jt]s)$/)[0] || 'a docs/ folder');
 }
 
 // --- docker-compose services → role

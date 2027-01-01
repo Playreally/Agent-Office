@@ -22,7 +22,7 @@ export function startFiles(config, projectDir, emit, status, resolve, sev) {
       try { st = fs.statSync(file); } catch {
         if (present !== false) {
           present = false;
-          emit({ hook: 'Service', id, name, kind: 'file', agent, state: 'stopped', severity: 'info', detail: 'Fayl topilmadi' });
+          emit({ hook: 'Service', id, name, kind: 'file', agent, state: 'stopped', severity: 'info', detail: 'File not found' });
         }
         return;
       }

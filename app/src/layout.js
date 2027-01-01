@@ -170,7 +170,7 @@ export function buildLayout(team) {
     if (!doorsBottom.has(x)) wall(x, 13);
   }
 
-  // koridor
+  // the corridor
   const corridor = { id: 'corridor', kind: 'corridor', name: '', x: [1, W - 2], z: [9, 12] };
   rooms.push(corridor);
   add('waterCooler', [[1, 12]]);

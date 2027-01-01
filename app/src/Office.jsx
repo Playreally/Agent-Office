@@ -111,7 +111,7 @@ function Walls({ L }) {
   });
 }
 
-// ---------- Pollar ----------
+// ---------- Floors ----------
 function Floors({ L }) {
   const wood = useWoodTexture(L.W, L.H);
   const theme = useOffice((s) => (s.sky.lamps > 0.5 ? 'night' : 'day'));

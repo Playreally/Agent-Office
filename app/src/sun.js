@@ -37,10 +37,10 @@ function localTimes(date, lat, lng) {
     if (prev >= -0.833 && a < -0.833) set = t;
     prev = a;
   }
-  return { sunrise: rise, sunset: set, source: 'hisob' };
+  return { sunrise: rise, sunset: set, source: 'computed' };
 }
 
-// ---------- Ranglar ----------
+// ---------- Colours ----------
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const toHex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 const mix = (a, b, t) => toHex(hex(a).map((v, i) => v + (hex(b)[i] - v) * t));
@@ -152,7 +152,7 @@ async function fetchTimes(lat, lng, date) {
   return localTimes(date, lat, lng);
 }
 
-// ---------- Sikl ----------
+// ---------- Loop ----------
 let started = false;
 export function startSun() {
   if (started) return;
