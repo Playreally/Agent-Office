@@ -357,7 +357,7 @@ export default function SceneStage() {
         {signs.signs.map((s) => (
           <button key={s.key} type="button" className={`sign ${s.manager && news ? 'news' : ''}`} ref={(n) => { if (n) posts.current[`s:${s.key}`] = { n, x: s.x, y: s.y }; else delete posts.current[`s:${s.key}`]; }}
             title={s.ids.map((id) => agents[id]?.name).filter(Boolean).join(', ')} onClick={() => useOffice.getState().openDept(s.name)}>
-            <Icon kind={s.manager ? 'manager' : 'dept'} size={14} /><span dir="auto">{s.name}</span><b>{s.ids.length}</b>{s.manager && news && <i className="news-dot" role="status" aria-label={tr('A new report in the chat')} />}
+            <Icon kind={s.manager ? 'manager' : 'dept'} size={14} /><span dir="auto">{s.name}</span><b>{s.ids.length}</b>{s.manager && news && <i className="news-dot" role="status" aria-label={tr('Something new in the chat')} />}
           </button>
         ))}
       </div>
