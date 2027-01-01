@@ -1,4 +1,5 @@
-// The sheets that the header opens: the team, the skills, the rules, what was spent, the furniture, the system.
+// The sheets that the header opens: the team, the skills, the rules, the schedule, what was spent, the
+// furniture, the system.
 // Every save is one request to the server that keeps the settings; what it answers is what is shown.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useOffice } from './store.js';
@@ -7,7 +8,8 @@ import { signOut } from './Header.jsx';
 import Board from './Board.jsx';
 import ProjectActions from './Actions.jsx';
 import { ErrorSettings, Services } from './Screen.jsx';
-import { tr, LOCALE } from './text.js';
+import { DAYS, dayName, daysLine, nextLine, lastLine } from './schedule-rules.js';
+import { tr, LOCALE, dirOf } from './text.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+|-+$/g, '').slice(0, 40);
@@ -415,6 +417,87 @@ function RulesSheet() {
   );
 }
 
+// ---------- tasks that start by themselves
+const blankRow = (config) => ({ isNew: true, agent: config.team[0]?.id ?? 'manager', text: '', days: ['mon'], time: '09:00', on: false });
+function ScheduleForm({ start, people, zone, hint, onDirty, onDone }) {
+  const [f, setF] = useState(start);
+  const [removing, setRemoving] = useState(false);
+  const { busy, note, setNote, save } = useSave();
+  const set = (patch) => { setF((p) => ({ ...p, ...patch })); setNote(null); };
+  const dirty = !same(f, start);
+  useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty]);
+  const ready = f.text.trim() && f.days.length > 0 && f.time;
+  const send = async () => { const r = await save('schedule', { isNew: f.isNew, id: f.id, agent: f.agent, text: f.text, days: f.days, time: f.time }); if (r) onDone(r.note); };
+  const remove = async () => { const r = await save('schedule-remove', { id: f.id }); if (r) onDone(r.note); };
+  return (
+    <form className="form sch-form" onSubmit={(e) => { e.preventDefault(); if (ready && dirty && !busy) send(); }}>
+      <Field label={tr('Who')}>
+        <select value={f.agent} onChange={(e) => set({ agent: e.target.value })}>{people.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
+      </Field>
+      <Field label={tr('Time')} hint={zone?.name ? tr('{name} time.', { name: zone.name }) : ''}>
+        <input type="time" value={f.time} required onChange={(e) => set({ time: e.target.value.slice(0, 5) })} />
+      </Field>
+      <div className="fld wide" role="group" aria-label={tr('Days')}>
+        <span className="fld-l">{tr('Days')}</span>
+        <div className="pick">{DAYS.map((d) => { const has = f.days.includes(d); return <button key={d} type="button" className={has ? 'on' : ''} aria-pressed={has} onClick={() => set({ days: DAYS.filter((x) => (x === d ? !has : f.days.includes(x))) })}>{dayName(d)}</button>; })}</div>
+      </div>
+      <Field wide label={tr('What to do')} hint={[tr('They get exactly this text, as if you had just sent it.'), hint].filter(Boolean).join(' ')}>
+        <textarea rows={5} value={f.text} maxLength={4000} dir="auto" onChange={(e) => set({ text: e.target.value })} />
+      </Field>
+      <div className="form-foot wide">
+        <button className="card-btn main" disabled={!ready || !dirty || busy}>{busy ? tr('Saving…') : f.isNew ? tr('Add, switched off') : tr('Save')}</button>
+        <button type="button" className="card-btn" disabled={busy} onClick={() => onDone(null)}>{dirty ? tr('Discard') : tr('Close')}</button>
+        <Note note={note} />
+        {!f.isNew && (removing
+          ? <span className="form-remove">{tr('Remove this scheduled task?')} <button type="button" className="card-btn bad" disabled={busy} onClick={remove}>{tr('Remove')}</button><button type="button" className="card-btn" onClick={() => setRemoving(false)}>{tr('Keep')}</button></span>
+          : <button type="button" className="card-btn form-remove" disabled={busy} onClick={() => setRemoving(true)}>{tr('Remove…')}</button>)}
+      </div>
+    </form>
+  );
+}
+function ScheduleSheet() {
+  const config = useManage((s) => s.config);
+  const load = useManage((s) => s.load);
+  const { rows, zone, hint } = config.schedule;
+  const [sel, setSel] = useState(null); // the row that is open: its id, or 'new'
+  const [dirty, setDirty] = useState(false);
+  const [going, setGoing] = useState(''); // the row whose switch is being saved
+  const { note, setNote, save } = useSave();
+  useEffect(() => { load(); }, []); // when each ran last may have changed since the page was opened
+  const people = [{ id: 'manager', name: config.manager.person.name, role: tr('Manager') }, ...config.team.map((w) => ({ id: w.id, name: w.person.name, role: w.room }))].map((p) => ({ ...p, label: p.name ? `${p.name} · ${p.role}` : p.role }));
+  const go = (id) => { if (dirty) { setNote({ text: tr('Save or discard the changes first.'), bad: true }); return; } setNote(null); setSel(sel === id ? null : id); };
+  const done = (said) => { setDirty(false); setSel(null); setNote(said); };
+  const flip = async (r) => { setGoing(r.id); await save('schedule', { id: r.id, on: !r.on }); setGoing(''); };
+  const form = (start) => <ScheduleForm key={start.id ?? 'new'} start={start} people={people} zone={zone} hint={hint} onDirty={setDirty} onDone={done} />;
+  const edit = (r) => ({ id: r.id, agent: r.agent, text: r.text, days: r.days, time: r.time });
+  return (
+    <Sheet title={tr('Schedule')} sub={tr('Tasks that start by themselves. Each run is a normal task, on the card of whoever does it.')} dirty={dirty}>
+      {rows.length === 0 && sel !== 'new' && <p className="card-empty">{tr('Nothing is scheduled yet.')}</p>}
+      <ul className="sch">
+        {rows.map((r) => (
+          <li key={r.id} className={r.on ? 'on' : ''}>
+            <div className="sch-top">
+              <button type="button" className="sch-text" aria-expanded={sel === r.id} onClick={() => go(r.id)}>
+                <b dir={dirOf(r.text)}>{r.text}</b>
+                <span>{people.find((p) => p.id === r.agent)?.label ?? r.agent} · {daysLine(r.days)} · {r.time}{zone?.name ? ` (${zone.name})` : ''}</span>
+                <span>{[r.on ? (r.next ? tr('Next: {when}', { when: nextLine(r.next, zone) }) : '') : tr('Off'), r.last ? tr('last ran {day}', { day: lastLine(r.last) }) : tr('has not run yet')].filter(Boolean).join(' · ')}</span>
+              </button>
+              <button type="button" role="switch" className="switch" aria-checked={r.on} aria-label={tr('Runs by itself: {what}', { what: r.text.slice(0, 60) })} aria-busy={going === r.id} disabled={!!going || (sel === r.id && dirty)} onClick={() => flip(r)}><i /></button>
+            </div>
+            {sel === r.id && form(edit(r))}
+          </li>
+        ))}
+        {sel === 'new' && <li>{form(blankRow(config))}</li>}
+      </ul>
+      <div className="card-row wrap">
+        {sel !== 'new' && <button type="button" className="card-btn" onClick={() => go('new')}>{tr('Add a scheduled task')}</button>}
+        {going ? <span className="card-hint" role="status">{tr('Saving…')}</span> : <Note note={note} />}
+      </div>
+      <p className="card-hint sheet-foot">{tr('Every run uses tokens, like a task you give. Send the text once by hand first, and read under Usage what it cost.')}</p>
+    </Sheet>
+  );
+}
+
 // ---------- what was spent
 function UsageSheet() {
   const config = useManage((s) => s.config);
@@ -539,10 +622,11 @@ function SystemSheet() {
   );
 }
 
-const SHEETS = { board: Board, team: TeamSheet, skills: SkillsSheet, rules: RulesSheet, usage: UsageSheet, office: OfficeSheet, system: SystemSheet };
+const SHEETS = { board: Board, team: TeamSheet, skills: SkillsSheet, rules: RulesSheet, schedule: ScheduleSheet, usage: UsageSheet, office: OfficeSheet, system: SystemSheet };
 export default function Sheets() {
   const sheet = useManage((s) => s.sheet);
   const config = useManage((s) => s.config);
   const Open = SHEETS[sheet];
+  if (sheet === 'schedule' && !config?.schedule) return null; // a server that starts nothing by itself
   return Open && config ? <Open key={sheet} /> : null;
 }

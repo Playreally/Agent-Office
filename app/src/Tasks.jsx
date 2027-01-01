@@ -114,7 +114,7 @@ export function Task({ t, who, first, bare, reload }) {
   return (
     <Box className={bare ? 'task bare' : 'task'}>
       {!bare && <button type="button" className="task-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span dir={who ? 'auto' : dirOf(t.title)}>{who && <b className="task-who">{who}</b>}<bdi dir={dirOf(t.title)}>{t.title}</bdi></span>{t.aboutName && <i className="task-about">{t.aboutName}</i>}<i className={`task-st ${t.state}`}>{STATE[t.state] ?? t.state}</i>
+        <span dir={who ? 'auto' : dirOf(t.title)}>{who && <b className="task-who">{who}</b>}<bdi dir={dirOf(t.title)}>{t.title}</bdi></span>{t.aboutName && <i className="task-about">{t.aboutName}</i>}{t.scheduled && <i className="task-about">{tr('Scheduled')}</i>}<i className={`task-st ${t.state}`}>{STATE[t.state] ?? t.state}</i>
       </button>}
       {open && (
         <div className="task-body">
