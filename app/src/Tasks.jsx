@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { tr, LOCALE, dirOf } from './text.js';
 import { spentLine } from './spent.js';
+import { LIVE } from './work-rules.js';
 
-export const LIVE = new Set(['queued', 'running']);
+export { LIVE };
 const STATE = { queued: 'waiting', running: 'working', done: 'done', failed: 'did not finish', stopped: 'stopped', interrupted: 'interrupted' };
 
 export const api = (path, body) => ask(`/hq/tasks${path}`, body);
@@ -81,30 +82,36 @@ export function Pr({ t, p, act, busy }) {
       <p><a href={p.url} target="_blank" rel="noopener noreferrer">{p.repoName ? `${p.repoName} ` : 'PR '}#{p.number} ↗</a> <span dir="auto">{p.title}</span></p>
       <p className="card-hint">{p.files === 1 ? tr('1 file') : tr('{n} files', { n: p.files })} · {status}{p.touches?.length > 0 && <b className="task-touch"> · {tr('touches {what}', { what: p.touches.join(', ') })}</b>}</p>
       {open && p.notes && <div className="task-notes"><Answer text={p.notes} /></div>}
-      {open && p.draft && <button type="button" className="card-btn" disabled={busy} onClick={() => act('ready', { number: p.number, repo: p.repo })}>{tr('Ready: run CI')}</button>}
-      {open && !p.draft && p.checks === 'passed' && !p.conflict && (sure === p.sha
+      {open && p.approved && <div className="card-row"><span className="task-now"><span className="sv-dot" />{tr('Approved. It merges by itself when CI passes.')}</span><button type="button" className="card-btn" disabled={busy} onClick={() => act('unapprove', { number: p.number, repo: p.repo })}>{tr('Undo')}</button></div>}
+      {open && p.approved === false && !p.conflict && (p.draft || p.checks !== 'failed') && (p.careful && sure !== p.sha
+        ? <button type="button" className="card-btn approve" disabled={busy} onClick={() => setSure(p.sha)}>{tr('Approve')}</button>
+        : <div className="card-row"><button type="button" className="card-btn approve" disabled={busy} onClick={() => { setSure(''); act('approve', { sha: p.sha, number: p.number, repo: p.repo }); }}>{p.careful ? tr('Yes, approve') : tr('Approve')}</button>{p.careful && <button type="button" className="card-btn" onClick={() => setSure('')}>{tr('Not now')}</button>}<span className="card-hint">{p.checks === 'passed' && !p.draft ? tr('Merges now and goes to {where}.', { where: p.goesTo || 'main' }) : tr('CI runs, then it merges and goes to {where}.', { where: p.goesTo || 'main' })}</span></div>)}
+      {open && p.approved === undefined && p.draft && <button type="button" className="card-btn" disabled={busy} onClick={() => act('ready', { number: p.number, repo: p.repo })}>{tr('Ready: run CI')}</button>}
+      {open && p.approved === undefined && !p.draft && p.checks === 'passed' && !p.conflict && (sure === p.sha
         ? <div className="card-row"><button type="button" className="card-btn main" disabled={busy} onClick={() => { setSure(''); act('merge', { sha: p.sha, number: p.number, repo: p.repo }); }}>{tr('Yes, merge: it goes to {where}', { where: p.goesTo || 'dev' })}</button><button type="button" className="card-btn" onClick={() => setSure('')}>{tr('Not now')}</button></div>
         : <button type="button" className="card-btn main" disabled={busy} onClick={() => setSure(p.sha)}>{tr('Merge')}</button>)}
     </div>
   );
 }
 
-export function Task({ t, who, first, reload }) {
+// `bare`: inside a row that already names it (Row.jsx)
+export function Task({ t, who, first, bare, reload }) {
   const [open, setOpen] = useState(first);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const live = LIVE.has(t.state);
+  const Box = bare ? 'div' : 'li';
   const act = async (what, body = {}) => {
     setBusy(true); setError('');
     try { await api(`/${t.id}/${what}`, body); if (what === 'reply') setText(''); } catch (e) { setError(e.message); }
     setBusy(false); reload();
   };
   return (
-    <li className="task">
-      <button type="button" className="task-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <Box className={bare ? 'task bare' : 'task'}>
+      {!bare && <button type="button" className="task-head" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span dir={who ? 'auto' : dirOf(t.title)}>{who && <b className="task-who">{who}</b>}<bdi dir={dirOf(t.title)}>{t.title}</bdi></span>{t.aboutName && <i className="task-about">{t.aboutName}</i>}<i className={`task-st ${t.state}`}>{STATE[t.state] ?? t.state}</i>
-      </button>
+      </button>}
       {open && (
         <div className="task-body">
           {t.turns.map((x, i) => <div key={i} className={`turn ${x.who}`}><time>{when(x.at)}</time><Answer text={x.text} /></div>)}
@@ -121,7 +128,7 @@ export function Task({ t, who, first, reload }) {
             )}
         </div>
       )}
-    </li>
+    </Box>
   );
 }
 

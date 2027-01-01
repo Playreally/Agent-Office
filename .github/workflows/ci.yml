@@ -18,7 +18,7 @@ jobs:
       - name: A picture office, its plan and what the page may read of it
         run: node --test test/scene-plan.test.mjs plugin/office/scene.test.mjs
       - name: What a task used, as the office writes it
-        run: node --test test/manage.test.mjs test/depts.test.mjs
+        run: node --test test/manage.test.mjs test/depts.test.mjs test/work.test.mjs
       - run: npm ci
         working-directory: app
       - run: npm run build

@@ -20,7 +20,7 @@ export const useManage = create((set, get) => ({
   on: null, // null: not known yet · true: this server keeps settings · false: it does not
   config: null,
   usage: null,
-  sheet: null, // which sheet is open: 'team' | 'skills' | 'rules' | 'usage' | 'office' | 'system'
+  sheet: null, // which sheet is open: 'board' | 'team' | 'skills' | 'rules' | 'usage' | 'office' | 'system'
   focus: null, // whom the team sheet opens on
   open: (sheet, focus = null) => set({ sheet, focus }),
   close: () => set({ sheet: null, focus: null }),

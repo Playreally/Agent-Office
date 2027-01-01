@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useOffice } from './store.js';
 import { useManage, hq, count, money, modelName, spentLine } from './manage.js';
 import { signOut } from './Header.jsx';
+import Board from './Board.jsx';
 import ProjectActions from './Actions.jsx';
 import { ErrorSettings, Services } from './Screen.jsx';
 import { tr, LOCALE } from './text.js';
@@ -538,7 +539,7 @@ function SystemSheet() {
   );
 }
 
-const SHEETS = { team: TeamSheet, skills: SkillsSheet, rules: RulesSheet, usage: UsageSheet, office: OfficeSheet, system: SystemSheet };
+const SHEETS = { board: Board, team: TeamSheet, skills: SkillsSheet, rules: RulesSheet, usage: UsageSheet, office: OfficeSheet, system: SystemSheet };
 export default function Sheets() {
   const sheet = useManage((s) => s.sheet);
   const config = useManage((s) => s.config);
