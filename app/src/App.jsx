@@ -9,6 +9,7 @@ import { tr, LOCALE, STATE_LABEL, SERVICE_LABEL } from './text.js';
 import { startSim, stopSim } from './sim.js';
 import { startLive, stopLive, handleEvent, resolveServer } from './live.js';
 import { startSun } from './sun.js';
+import { useTasks, GiveTask } from './Tasks.jsx';
 import { BossController, BossHud } from './Boss.jsx';
 import { replayUrl, startReplay, stopReplay } from './replay.js';
 import { SkyBackdrop, StudioLight, Effects, CinemaCamera } from './Look.jsx';
@@ -348,8 +349,9 @@ const healthAt = (base) => fetch(`${base}/health`, { signal: AbortSignal.timeout
   .then((r) => r.json()).then((j) => (j?.name === 'agent-office' ? j : null)).catch(() => null);
 async function waitForNewOffice(home, oldPid, say) {
   const bases = [home];
-  for (let p = 4777; p <= 4790; p++) { const b = `http://127.0.0.1:${p}`; if (b !== home) bases.push(b); }
-  const until = Date.now() + 120_000;
+  // a local office may come back on another port; one served from a real address comes back there
+  if (/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|$)/.test(home)) for (let p = 4777; p <= 4790; p++) { const b = `http://127.0.0.1:${p}`; if (b !== home) bases.push(b); }
+  const until = Date.now() + 240_000;
   let gone = false;
   while (Date.now() < until) {
     await sleep(700);
@@ -417,6 +419,7 @@ function AgentCard() {
   const { closeProfile, select, clearErrors } = useOffice();
   const [task, setTask] = useState('');
   const [copied, setCopied] = useState('');
+  const given = useTasks(id);
   useEffect(() => { setTask(''); setCopied(''); }, [id]);
   useEffect(() => {
     if (!id) return undefined;
@@ -457,7 +460,9 @@ function AgentCard() {
         {about && <p className="card-about">{about}</p>}
 
         <h3>{tr('Now')}</h3>
-        <p className="card-now">{now}</p>
+        <p className="card-now" dir="auto">{now}</p>
+
+        {given.on && <GiveTask key={id} agent={id} name={a.name} {...given} />}
 
         {mine.length > 0 && (
           <>
@@ -489,6 +494,7 @@ function AgentCard() {
           </ul>
         )}
 
+        {given.on === false && <>
         <h3>{tr('Give a task')}</h3>
         <textarea className="card-task" rows={2} value={task} placeholder={tr('What should {name} do?', { name: a.name })}
           onChange={(e) => { setTask(e.target.value); setCopied(''); }} />
@@ -501,6 +507,7 @@ function AgentCard() {
           </span>
         </div>
         {copied === 'manual' && <input className="card-task" readOnly value={request} onFocus={(e) => e.target.select()} />}
+        </>}
 
         <div className="card-actions">
           <button type="button" className="card-btn" onClick={() => { if (selected !== id) select(id); closeProfile(); }}>{tr('Follow with the camera')}</button>

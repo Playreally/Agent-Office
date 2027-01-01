@@ -408,3 +408,35 @@ body { background: var(--bg); }
   border: 3px solid rgba(255, 255, 255, 0.12); border-top-color: var(--accent); animation: proj-turn 0.9s linear infinite;
 }
 @keyframes proj-turn { to { transform: rotate(360deg); } }
+
+/* ---------- tasks in the card (an office whose server can run them) ---------- */
+.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.task { border: 1px solid var(--panel-line); border-radius: 12px; overflow: hidden; }
+.task-head { width: 100%; display: flex; gap: 10px; align-items: center; justify-content: space-between; font: inherit; font-size: 0.86rem; text-align: start; color: var(--ink); background: var(--card); border: 0; padding: 10px 12px; cursor: pointer; }
+.task-head > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-st { flex: none; font-style: normal; font-size: 0.72rem; color: var(--muted); }
+.task-st.running, .task-st.queued { color: #f6bd73; }
+.task-st.done { color: #6fe0a8; }
+.task-st.failed, .task-st.interrupted { color: #ff8088; }
+.task-body { padding: 10px 12px 12px; display: grid; gap: 10px; justify-items: start; }
+.task-body > * { max-width: 100%; }
+.turn { width: 100%; font-size: 0.88rem; line-height: 1.5; overflow-wrap: anywhere; }
+.turn time { font-size: 0.7rem; color: var(--muted); }
+.turn p { margin: 0 0 4px; }
+.turn p.li { padding-inline-start: 10px; }
+.turn.you { background: rgba(240, 165, 72, 0.1); border-radius: 10px; padding: 7px 10px; box-sizing: border-box; }
+.turn.hq { color: var(--muted); font-size: 0.82rem; }
+.turn code, .turn pre { font-family: ui-monospace, monospace; font-size: 0.8rem; background: rgba(255, 255, 255, 0.07); border-radius: 5px; padding: 1px 4px; }
+.turn pre { padding: 8px 10px; overflow-x: auto; margin: 4px 0; }
+.turn a, .task-pr a { color: var(--accent); }
+.task-now { margin: 0; display: flex; gap: 8px; align-items: center; font-size: 0.82rem; color: #f6bd73; }
+.task-pr { width: 100%; box-sizing: border-box; border: 1px solid var(--panel-line); border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; }
+.task-pr p { margin: 0 0 6px; }
+.task-touch { color: #ffb36b; }
+.task-error { margin: 6px 0 0; font-size: 0.82rem; color: #ff8088; }
+.task-reply { width: 100%; display: flex; gap: 8px; align-items: flex-end; }
+@media (max-width: 760px) {
+  .card-veil { padding: 8px; }
+  .card { max-height: 94dvh; padding: 16px; }
+  .card-task { font-size: 16px; } /* smaller text makes a phone zoom in on the field */
+}
