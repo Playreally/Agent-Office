@@ -13,6 +13,7 @@ import Chat from './Chat.jsx';
 import { ErrorSettings, Services, useCounts } from './Screen.jsx';
 import { deptOf, departments } from './depts.js';
 import { useManage, modelName } from './manage.js';
+import ScheduleOf from './ScheduleOf.jsx';
 import { replayUrl, startReplay, stopReplay } from './replay.js';
 import SceneStage from './scene/Stage.jsx';
 import { openScene } from './scene/open.js';
@@ -316,6 +317,8 @@ function AgentCard() {
 
         <h3>{tr('Now')}</h3>
         <p className="card-now" dir="auto">{now}</p>
+
+        {own && managed.schedule && <ScheduleOf agent={id} schedule={managed.schedule} open={(row) => { closeProfile(); manage('schedule', { agent: id, row }); }} />}
 
         {given.on && <GiveTask key={id} agent={id} name={a.name} {...given} />}
 

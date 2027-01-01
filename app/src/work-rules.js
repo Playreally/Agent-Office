@@ -7,6 +7,7 @@ export const openPrs = (t) => (LIVE.has(t.state) ? [] : prsOf(t).filter((p) => p
 export function placeOf(t) {
   if (LIVE.has(t.state)) return 'running';
   const open = openPrs(t);
+  if (!t.handled && t.proposals?.length) return 'waiting'; // a change to the schedule, for you to confirm
   if (!t.handled && open.some((p) => !p.approved)) return 'waiting';
   if (open.some((p) => p.approved)) return 'running';
   if (!t.handled && (t.state === 'failed' || t.state === 'interrupted')) return 'waiting';

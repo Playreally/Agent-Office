@@ -752,3 +752,22 @@ button.stat { cursor: pointer; } button.stat:hover { background: var(--card-hove
 .switch i { display: block; width: 20px; height: 20px; border-radius: 50%; background: #8b93a4; transition: transform 0.15s; }
 .switch[aria-checked="true"] { background: rgba(76, 195, 138, 0.35); border-color: rgba(76, 195, 138, 0.7); } .switch[aria-checked="true"] i { background: #6fe0a8; transform: translateX(18px); }
 .switch:disabled { opacity: 0.5; cursor: default; } .switch:focus-visible, .sch-text:focus-visible { outline: 2px solid rgba(240, 165, 72, 0.7); outline-offset: 2px; }
+.sch > li.off { background: none; border-style: dashed; } .sch > li.off .sch-text b { color: var(--muted); font-weight: 500; }
+.sch-when { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; } .sch-st { font-style: normal; font-size: 0.68rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; color: var(--muted); background: rgba(255, 255, 255, 0.09); } .sch-st.on { color: #6fe0a8; background: rgba(76, 195, 138, 0.18); }
+.sch-text .sch-wait { color: #ffcf5c; }
+.sch-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; } .sch-bar > .card-btn { margin-inline-start: auto; } .sch-bar .pick i { font-style: normal; opacity: 0.65; font-size: 0.72rem; }
+.sch-waits { width: 100%; margin-bottom: 12px; display: flex; justify-content: space-between; font: inherit; font-size: 0.86rem; font-weight: 600; text-align: start; color: #ffcf5c; background: rgba(255, 176, 32, 0.1); border: 1px solid rgba(255, 176, 32, 0.35); border-radius: 12px; padding: 10px 14px; cursor: pointer; }
+.sch-note { margin-top: 10px; }
+.sch-group > h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 18px 0 8px; text-transform: none; letter-spacing: 0; font-size: 0.92rem; color: var(--ink); } .sch-group > h3 em, .sch-group > h3 span { font-style: normal; font-weight: 500; font-size: 0.76rem; color: var(--muted); } .sch-group > h3 span { margin-inline-start: auto; }
+.sch-new { margin-top: 14px; background: var(--card); border: 1px solid rgba(240, 165, 72, 0.45); border-radius: 13px; padding: 12px 14px 14px; } .sch-new > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; } .sch-new h3 { margin: 0; text-transform: none; letter-spacing: 0; font-size: 0.92rem; color: var(--ink); }
+.sch-open { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--panel-line); } .sch-full { margin: 0; font-size: 0.86rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; } .sch-open h4 { margin: 14px 0 0; font-size: 0.8rem; color: var(--muted); }
+.sch-talk { margin-top: 10px; } .sch-talk .task-body { padding: 0; } .sch-other { display: inline-block; margin-top: 12px; font-size: 0.8rem; }
+.sch-mini > li { padding: 9px 12px; } .sch-mini .sch-text { width: 100%; } .sch-mini .sch-text b { -webkit-line-clamp: 1; }
+.sch-talk .card-row.wrap, .prop .card-row.wrap, .sch-mini + .card-row.wrap { margin-top: 8px; }
+
+/* a proposed change to the schedule (Proposal.jsx) */
+.prop { width: 100%; box-sizing: border-box; margin: 4px 0; padding: 12px 14px; border: 1px solid rgba(255, 176, 32, 0.45); border-radius: 12px; background: rgba(255, 176, 32, 0.06); font-size: 0.86rem; text-align: start; } .prop.remove { border-color: rgba(255, 90, 95, 0.5); background: rgba(255, 90, 95, 0.06); }
+.prop h4 { margin: 0 0 10px; font-size: 0.9rem; } .prop dl { margin: 0 0 8px; display: grid; gap: 8px 16px; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); } .prop dl > div { min-width: 0; } .prop dl > .text { grid-column: 1 / -1; }
+.prop dt { font-size: 0.7rem; color: var(--muted); margin-bottom: 2px; } .prop dd { margin: 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.prop .changed dd { padding: 5px 9px; border-radius: 8px; background: rgba(76, 195, 138, 0.13); } .prop .changed dd.prop-was { margin-bottom: 4px; color: var(--muted); background: rgba(255, 255, 255, 0.05); } .prop-l { display: block; font-size: 0.66rem; font-weight: 700; color: var(--muted); }
+.chat-list > .prop { flex: none; }

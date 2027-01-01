@@ -42,6 +42,7 @@ function lineOf(t, name) {
   if (t.state === 'running') return [name, t.now || tr('starting…'), span(now - t.since)].join(' · ');
   if (p?.approved) return tr('Approved · {ci}', { ci: p.checks === 'passed' ? tr('merging') : tr('merges by itself when CI passes') });
   if (placeOf(t) === 'waiting') {
+    if (!p && t.proposals?.length) return [name, tr('proposes a change to the schedule')].join(' · ');
     if (!p) return [name, t.state === 'failed' ? tr('did not finish') : tr('interrupted')].join(' · ');
     return [name, `PR #${p.number}`, p.conflict ? tr('conflicts with main') : p.checks === 'failed' && !p.draft ? tr('CI failed') : p.touches?.some((x) => x !== 'a PUBLIC repository') ? tr('touches {what}', { what: p.touches.join(', ') }) : tr('needs your approval')].join(' · ');
   }
@@ -56,12 +57,12 @@ export function Row({ t, showDept = true }) {
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const read = useCallback(async () => { try { const { task } = await ask(`/hq/tasks/${t.id}`); if (alive.current) setFull(task); } catch (e) { if (alive.current) setError(e.message); } }, [t.id]);
   // while it is open it follows the task: read again whenever the board says that something changed
-  const mark = `${t.updated}|${t.state}|${t.now}|${prsOf(t).map((p) => `${p.sha}${p.state}${p.checks}${p.draft}${p.approved}`).join()}`;
+  const mark = `${t.updated}|${t.state}|${t.now}|${prsOf(t).map((p) => `${p.sha}${p.state}${p.checks}${p.draft}${p.approved}`).join()}|${(t.proposals ?? []).map((p) => `${p.id}${p.stale}`).join()}`;
   useEffect(() => { if (open) read(); }, [open, mark, read]);
   const place = placeOf(t); const pc = percent(t);
   const name = agents[t.agent]?.name ?? t.agent;
   const who = t.agent === 'manager' ? { id: 'manager' } : team.find((r) => r.id === t.agent);
-  const bad = place === 'waiting' && !openPrs(t).length;
+  const bad = place === 'waiting' && !openPrs(t).length && !t.proposals?.length;
   return (
     <li className={`row ${place} ${open ? 'open' : ''}`}>
       <div className="row-top" onClick={() => setOpen(!open)}>
