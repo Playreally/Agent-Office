@@ -5,7 +5,7 @@ import { useOffice, positions } from './store.js';
 import Person, { lookFor } from './Person.jsx';
 import { SEV, visibleSev, rank, maxSev } from './severity.js';
 
-const SPEED = 2.6; // katak/sekund
+const SPEED = 2.6; // cells per second
 import { STATE_LABEL } from './i18n.js';
 
 export default function Agent({ id }) {
@@ -19,7 +19,7 @@ export default function Agent({ id }) {
   const boss = useOffice((s) => s.boss);
   const cinema = useOffice((s) => s.cinema);
   const settings = useOffice((s) => s.settings);
-  // ko'rsatiladigan daraja: panika/ishlamay qolish holatida — kamida signal darajasi
+  // the level shown: while panicking or down, at least the alarm's level
   const rawSev = a ? maxSev(a.sev ?? 'info', a.state === 'panic' ? (a.alarm?.severity ?? 'info') : a.down ? (a.down.severity ?? 'info') : 'info') : 'info';
   const vis = visibleSev(rawSev, settings) ?? ((a?.state === 'panic' || a?.down) ? 'major' : null);
   const sevColor = vis ? (SEV[vis].glow ?? SEV[vis].fill) : '#ff2d3a';
@@ -86,7 +86,7 @@ export default function Agent({ id }) {
     pose.current.mode = mode;
     pose.current.moving = moving;
 
-    // halqa va nur: daraja qancha yuqori bo'lsa — shuncha tez va kuchli miltillaydi
+    // the ring and the light: the higher the level, the faster and stronger the blink
     if (ring.current) {
       ring.current.visible = sevRank > 0 || panic || down;
       ring.current.material.color.set(sevColor);

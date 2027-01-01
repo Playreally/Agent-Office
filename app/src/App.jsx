@@ -23,7 +23,7 @@ const CONN = {
 const KIND_ICON = { docker: '🐳', terminal: '⌨', file: '📄' };
 const hm = (d) => (d ? new Date(d).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) : '—');
 
-// Live rejimni Claude'siz sinash uchun namunaviy hodisalar
+// Sample events, to try Live mode without Claude
 const DEMO = [
   { hook: 'SessionStart' },
   { hook: 'Service', id: 'docker:demo-api-1', name: 'demo-api-1', kind: 'docker', agent: 'backend', state: 'up', detail: 'Up 1 second' },
@@ -114,7 +114,7 @@ function BossRow() {
   );
 }
 
-// Faol muammolar darajalar bo'yicha: agentlarning guruhlangan muammolari + nosoz xizmatlar
+// Active problems by level: the agents' grouped issues plus the failing services
 function useCounts() {
   const issues = useOffice((s) => s.issues);
   const services = useOffice((s) => s.services);
@@ -513,7 +513,7 @@ function AgentCard() {
   );
 }
 
-// Sahna ustidagi qizil ogohlantirish
+// The red alert over the scene
 function AlertBanner() {
   const agents = useOffice((s) => s.agents);
   const select = useOffice((s) => s.select);
@@ -562,7 +562,7 @@ function Lights() {
         shadow-camera-bottom={-half}
         shadow-camera-far={half * 4}
       />
-      {/* oy nuri */}
+      {/* moonlight */}
       <directionalLight position={[-12, 24, -10]} intensity={sky.moonI} color="#9fb6ff" />
     </>
   );
@@ -576,13 +576,13 @@ export default function App() {
   useEffect(() => {
     startSun();
     if (replayUrl()) return;
-    // jamoa: loyiha sozlamasi yoki .claude/agents (server ishlayotgan bo'lsa)
+    // the team: from the project's config or .claude/agents (when the server is running)
     resolveServer().then((base) => fetch(`${base}/team`, { signal: AbortSignal.timeout(1500) }))
       .then((r) => r.json())
       .then((j) => {
         if (Array.isArray(j.team) && j.team.length) useOffice.getState().setTeam(j.team, { replace: true });
         if (j.project) useOffice.setState({ project: j.project });
-        if (j.severity) useOffice.getState().setServerSeverity(j.severity); // .agent-office.json standartlari
+        if (j.severity) useOffice.getState().setServerSeverity(j.severity); // the defaults of .agent-office.json
         if (Array.isArray(j.actions)) useOffice.getState().setActions(j.actions);
       })
       .catch(() => {});

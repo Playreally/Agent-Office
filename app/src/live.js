@@ -1,13 +1,12 @@
-// Live rejim: Claude Code hook'lari, Docker, terminal va log fayllardan kelgan hodisalarni
-// agent harakatiga aylantiradi.
+// Live mode: turns the events that come from Claude Code's hooks, Docker, the terminal and log files
+// into what the agents do.
 import { useOffice } from './store.js';
 import { fromLegacy, isLevel, severityOf } from './severity.js';
 import { tr } from './i18n.js';
 import { personName } from './crew.js';
 
-// Ofis serverning o'zidan ochilsa — o'sha manzil; Vite dev serverdan ochilsa — 4777 port
-// Ofis serverining o'zidan ochilgan bo'lsa — o'sha manzil. Vite dev (5173) yoki fayldan ochilsa —
-// serverni qidiramiz: 127.0.0.1 / localhost, port 4777…4790.
+// Opened from the office server itself: that address. Opened from the Vite dev server (5173) or from a file:
+// the server is looked for at 127.0.0.1 and localhost, ports 4777 to 4790.
 const served = !(location.port === '5173' || location.protocol === 'file:');
 export let SERVER = served ? location.origin : 'http://127.0.0.1:4777';
 let resolving = null;
@@ -45,11 +44,11 @@ function describe(tool, input = {}) {
   return tool || tr('action');
 }
 
-// Plugin agentlari "agent-office:backend" ko'rinishida keladi — ofisda "backend"
+// The plugin's agents arrive as "agent-office:backend"; in the office that is "backend"
 const norm = (n) => (n ? String(n).split(':').pop() : n);
 
-let running = []; // ishga tushgan sub-agentlar (agent_type kelmasa zaxira): { id, agent, session, async }
-// Bir nechta sessiya (masalan Claude Code va Codex) bir ofisga yozadi: zaxira faqat o'sha sessiya ichida.
+let running = []; // sub-agents that have started (the fallback when no agent_type comes): { id, agent, session, async }
+// Several sessions (Claude Code and Codex, say) write to one office: the fallback stays inside its own session.
 const sameSession = (e) => (r) => !e.session_id || !r.session || r.session === e.session_id;
 const lastOf = (e, list = running) => list.filter(sameSession(e)).at(-1);
 // a background sub-agent always sends agent_type; the fallback is only for foreground ones
@@ -108,14 +107,14 @@ export function handleEvent(e) {
     case 'Log': {
       const id = norm(e.agent) || 'devops';
       s.ensureAgent(id);
-      // yangi server `severity` yuboradi; eskisi faqat `level`
+      // a new server sends `severity`; an old one only `level`
       const sev = isLevel(e.severity) ? e.severity : fromLegacy(e.level);
       if (sev === 'info') S().log(id, e.text, 'info', e.source, { key: e.key, count: e.count });
       else S().alert(id, sev, short(e.text, 110), e.source, { key: e.key, count: e.count });
       break;
     }
     case 'SessionStart': {
-      // faqat shu sessiyaning sub-agentlari unutiladi; boshqa sessiya ishlayotgan bo'lishi mumkin
+      // only this session's sub-agents are forgotten; another session may still be working
       running = running.filter((r) => !sameSession(e)(r));
       s.goToDesk('manager', { state: 'idle' });
       mark('manager');

@@ -1,4 +1,4 @@
-// Umumiy sozlamalar va yordamchilar (faqat Node'ning o'z modullari, hech qanday paket kerak emas).
+// Shared settings and helpers (Node's own modules only, no package needed).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,7 +13,7 @@ export const PREMIUM_DIR = process.env.AGENT_OFFICE_PREMIUM_DIR || path.join(os.
 export const MODELS_DIR = path.join(PREMIUM_DIR, 'models');
 export const premiumReady = () => fs.existsSync(path.join(MODELS_DIR, 'manifest.json'));
 
-// Konteyner yoki terminal nomidan agentni taxmin qilish
+// Guess the agent from a container's or a terminal's name
 export function guessAgent(name = '') {
   const n = name.toLowerCase();
   if (/flutter|mobile|ios|android|dart|expo|react-?native/.test(n)) return 'mobile';
@@ -25,13 +25,13 @@ export function guessAgent(name = '') {
   return 'devops';
 }
 
-// Log qatorining darajasi (eski API): info | warn | error. Yangi kod severity.mjs → severityOf ishlatadi.
+// A log line's level (the old API): info | warn | error. New code uses severityOf from severity.mjs.
 import { severityOf, legacyLevel, compileRules, Repeats, classify } from './severity.mjs';
 export function levelOf(line) {
   return legacyLevel(severityOf(line) ?? 'info');
 }
 
-// Server bo'ylab bitta tasniflagich: loyiha qoidalari + takrorlanish hisobi
+// One classifier for the whole server: the project's rules and the count of repeats
 export function makeClassifier(config) {
   const st = { compiled: compileRules(config?.severity?.rules), repeats: new Repeats() };
   return {
@@ -41,7 +41,7 @@ export function makeClassifier(config) {
   };
 }
 
-// Loyiha sozlamasi: <loyiha>/.agent-office.json (ixtiyoriy)
+// The project's config: <project>/.agent-office.json (optional)
 export function loadConfig(projectDir) {
   const file = path.join(projectDir, '.agent-office.json');
   try {
@@ -56,11 +56,11 @@ export { post, health, findServer, DEFAULT_PORT, RUN_DIR, LOG_FILE, STATE_FILE }
 
 export const trim = (v, n = 300) => (typeof v === 'string' && v.length > n ? v.slice(0, n) + '…' : v);
 
-// Nomni jamoadagi rolga bog'lash: avval sozlama, keyin nomida rol bor-yo'qligi, keyin tur bo'yicha
+// Tie a name to a role of the team: first the config, then a role inside the name, then by kind
 export function resolveAgent(name, config, team) {
   if (config.containers?.[name]) return config.containers[name];
   const n = name.toLowerCase();
-  // compose servis nomi konteyner nomi ichida bo'lsa (shop-api-1 ⊃ api)
+  // when a compose service's name is inside the container's name (shop-api-1 ⊃ api)
   const svc = Object.keys(config.containers || {}).sort((a, b) => b.length - a.length).find((k) => n.includes(k.toLowerCase()));
   if (svc) return config.containers[svc];
   const byId = team.find((r) => n.includes(r.id.toLowerCase()));

@@ -1,5 +1,5 @@
-// Docker kuzatuvchisi: konteyner holatini har 3 soniyada tekshiradi va
-// ishlayotgan konteynerlarning loglarini oqim bilan o'qiydi.
+// The Docker watcher: checks the containers' state every 3 seconds and
+// reads the logs of the running ones as a stream.
 import { spawn, execFile } from 'node:child_process';
 import { trim } from './common.mjs';
 import { serviceSeverity, RestartTracker } from './severity.mjs';
@@ -16,7 +16,7 @@ function dockerPs() {
   });
 }
 
-// Docker holatini ofis tiliga o'tkazish: up | down | unhealthy | restarting | stopped
+// Docker's state in the office's words: up | down | unhealthy | restarting | stopped
 const exitCodeOf = (c) => { const m = (c.Status || '').match(/Exited \((-?\d+)\)/); return m ? Number(m[1]) : null; };
 function stateOf(c) {
   const st = (c.State || '').toLowerCase();
@@ -44,7 +44,7 @@ export function startDocker(config, emit, status, resolve, sev) {
         const text = line.trim();
         if (!text) continue;
         const c = sev.line(name, text);
-        if (!c) continue; // 'ignore' qoidasi
+        if (!c) continue; // an 'ignore' rule
         if (!limit.allow(name, c.level)) continue;
         emit({ hook: 'Log', source: name, kind: 'docker', agent, level: c.level, severity: c.severity, key: c.key, count: c.count, escalated: c.escalated || undefined, text: trim(text, 280) });
       }
@@ -76,7 +76,7 @@ export function startDocker(config, emit, status, resolve, sev) {
       seen.add(name);
       const state = stateOf(c);
       let t = tracked.get(name);
-      // Kuzatishni boshlash: ishlayotgani, sozlamada ko'rsatilgani yoki allContainers
+      // Start watching: the ones running, the ones named in the config, or allContainers
       if (!t) {
         const wanted = state === 'up' || state === 'unhealthy' || state === 'restarting' || config.containers?.[name] || config.allContainers;
         if (!wanted || (firstPoll && state === 'stopped' && !config.containers?.[name])) continue;
@@ -84,7 +84,7 @@ export function startDocker(config, emit, status, resolve, sev) {
         tracked.set(name, t);
       }
       if (t.state !== state) {
-        // bitta qayta yonish = 'restarting' holatiga o'tish yoki yiqilgandan (down) keyin yana 'up'
+        // one restart = moving to 'restarting', or 'up' again after a crash (down)
         if (state === 'restarting' || (state === 'up' && t.state === 'down')) restarts.note(name);
         const n = restarts.count(name);
         const exitCode = exitCodeOf(c);
@@ -99,7 +99,7 @@ export function startDocker(config, emit, status, resolve, sev) {
       if (running && !t.logs) { t.logs = follow(name, t.agent); t.logs.on('exit', () => { t.logs = null; }); }
       if (!running && t.logs) { t.logs.kill(); t.logs = null; }
     }
-    // O'chirib yuborilgan konteynerlar
+    // Containers that were removed
     for (const [name, t] of tracked) {
       if (!seen.has(name) && t.state !== 'removed') {
         emit({ hook: 'Service', id: `docker:${name}`, name, kind: 'docker', agent: t.agent, state: 'removed', prev: t.state, detail: 'Konteyner o‘chirildi' });

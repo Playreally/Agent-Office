@@ -1,5 +1,5 @@
-// Serverni topish va unga ulanish. Server qaysi manzil va portda ishlayotganini
-// state faylga yozadi; bu yerda avval o'sha fayl, keyin bir nechta zaxira variant tekshiriladi:
+// Finding the server and connecting to it. The server writes the address and port it runs on
+// to a state file; here that file is tried first, then several fallbacks:
 //   127.0.0.1 → localhost → [::1], port 4777 → 4778 … 4790.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -24,7 +24,7 @@ export function clearState(pid) {
   if (!s || !pid || s.pid === pid) { try { fs.unlinkSync(STATE_FILE); } catch {} }
 }
 
-// Manzilda aynan Agent Office javob beryaptimi
+// Is it really Agent Office answering at this address
 export async function probe(base, timeout = 400) {
   try {
     const r = await fetch(`${base}/health`, { signal: AbortSignal.timeout(timeout) });
@@ -36,7 +36,7 @@ export async function probe(base, timeout = 400) {
   }
 }
 
-// Bir nechta manzildan birinchi javob berganini qaytaradi
+// Returns the first of several addresses that answers
 async function first(bases, timeout) {
   if (!bases.length) return null;
   return new Promise((resolve) => {
@@ -50,8 +50,8 @@ async function first(bases, timeout) {
   });
 }
 
-// thorough=false: state fayl + standart port (hook'lar uchun tez)
-// thorough=true:  barcha host va portlar (ctl, doctor uchun)
+// thorough=false: the state file and the default port (fast, for the hooks)
+// thorough=true:  every host and port (for ctl and doctor)
 export async function findServer({ thorough = false, timeout = 400 } = {}) {
   const st = readState();
   const fromState = st?.urls ?? [];

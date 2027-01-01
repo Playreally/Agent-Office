@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Loyihani skanerlaydi va qaysi rollar (agentlar) kerakligini taklif qiladi.
-//   node scan.mjs [loyiha_papkasi]  → JSON
-// Faqat fayl nomlari va manifestlarni o'qiydi (package.json, pubspec.yaml, go.mod, docker-compose ...).
+// Scans the project and suggests which roles (agents) it needs.
+//   node scan.mjs [project_folder]  → JSON
+// It reads only file names and manifests (package.json, pubspec.yaml, go.mod, docker-compose ...).
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -34,7 +34,7 @@ const role = (id, kind) => {
   return roles.get(id);
 };
 
-// --- Flutter / Dart / mobil
+// --- Flutter / Dart / mobile
 for (const f of has(/(^|\/)pubspec\.yaml$/)) {
   const t = read(f);
   const r = role(/flutter:/.test(t) ? 'flutter' : 'dart', 'mobile');
@@ -46,7 +46,7 @@ if (has(/(^|\/)(ios\/Runner\.xcodeproj|android\/app\/build\.gradle(\.kts)?)$/).l
   role('mobile', 'mobile').evidence.add('ios/ yoki android/ papkasi');
 }
 
-// --- JavaScript / TypeScript paketlari
+// --- JavaScript / TypeScript packages
 for (const f of has(/(^|\/)package\.json$/)) {
   const pkg = json(f);
   if (!pkg) continue;
@@ -65,7 +65,7 @@ for (const f of has(/(^|\/)package\.json$/)) {
   if (d('@playwright/test') || d('cypress')) { const r = role('qa', 'qa'); r.evidence.add(`${f} (${d('cypress') ? 'Cypress' : 'Playwright'})`); r.paths.add(dir); }
 }
 
-// --- Boshqa backend tillari
+// --- Other backend languages
 const backendFiles = [
   [/(^|\/)go\.mod$/, 'Go', 'go test ./...'], [/(^|\/)Cargo\.toml$/, 'Rust', 'cargo test'],
   [/(^|\/)(pom\.xml|build\.gradle(\.kts)?)$/, 'Java/Kotlin', null], [/(^|\/)Gemfile$/, 'Ruby', 'bundle exec rspec'],
@@ -92,16 +92,16 @@ const devopsEv = [
 ];
 if (devopsEv.length) { const r = role('devops', 'devops'); devopsEv.forEach((e) => r.evidence.add(e)); }
 
-// --- QA (alohida test papkalari)
+// --- QA (separate test folders)
 const testDirs = has(/(^|\/)(e2e|cypress|playwright|tests?\/e2e|integration_test)\/$/);
 if (testDirs.length) { const r = role('qa', 'qa'); testDirs.slice(0, 3).forEach((e) => r.evidence.add(e)); }
 
-// --- Hujjatlar
+// --- Docs
 if (has(/(^|\/)(mkdocs\.yml|docusaurus\.config\.[jt]s)$/).length || has(/^docs\/.+\.mdx?$/).length > 10) {
   role('docs', 'docs').evidence.add(has(/(^|\/)(mkdocs\.yml|docusaurus\.config\.[jt]s)$/)[0] || 'docs/ papkasi');
 }
 
-// --- docker-compose servislari → rol
+// --- docker-compose services → role
 const containers = {};
 const services = [];
 for (const f of compose) {
@@ -122,7 +122,7 @@ const pickRole = (n) => {
 };
 for (const s of services) containers[s.name] = pickRole(s.name);
 
-// --- Log fayllar
+// --- Log files
 const logs = has(/(^|\/)(logs?\/[^/]+\.log|[^/]+\.log)$/).slice(0, 5).map((f) => ({ path: f }));
 
 const out = {
