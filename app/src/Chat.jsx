@@ -2,7 +2,7 @@
 // shows here as it goes, and its answer and pull request come back here.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useOffice } from './store.js';
-import { ask, api, Answer, Pr, Task, when, LIVE } from './Tasks.jsx';
+import { ask, api, Answer, Files, Pr, Task, when, LIVE } from './Tasks.jsx';
 import Icon from './Icon.jsx';
 import { spentLine } from './spent.js';
 import { tr } from './text.js';
@@ -87,6 +87,7 @@ export default function Chat() {
             <div key={i} className={`msg ${x.who}`}>
               {who && <b className="msg-who" style={{ color: who.color }}>{who.name} <em>{who.title}</em></b>}
               <Said text={x.text} />
+              <Files files={x.files} />
               {t && [t.pr, ...(t.more ?? []), t.ask].filter(Boolean).map((p) => <Pr key={`${p.repo}#${p.number}`} t={t} p={p} busy={busy} act={(what, body) => doing(() => api(`/${t.id}/${what}`, body))} />)}
               <time>{when(x.at)}</time>
             </div>

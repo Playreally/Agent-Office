@@ -69,6 +69,24 @@ export function Answer({ text }) {
   });
 }
 
+// Pictures and videos that came with an answer: [{ name, type, size, url }]. Each can be opened large and saved.
+const weight = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+export function Files({ files }) {
+  if (!files?.length) return null;
+  return (
+    <ul className="files">
+      {files.map((f) => (
+        <li key={f.url}>
+          {f.type.startsWith('video/')
+            ? <video src={f.url} controls playsInline preload="metadata" aria-label={f.name} />
+            : <a href={f.url} target="_blank" rel="noopener noreferrer"><img src={f.url} alt={f.name} loading="lazy" /></a>}
+          <p><bdi title={f.name}>{f.name}</bdi><a href={f.url} download={f.name}>{tr('Save')} · {weight(f.size)}</a></p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export const when = (t) => new Date(t).toLocaleString(LOCALE, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 
 export function Pr({ t, p, act, busy }) {
@@ -107,7 +125,7 @@ export function Task({ t, who, first, reload }) {
       </button>
       {open && (
         <div className="task-body">
-          {t.turns.map((x, i) => <div key={i} className={`turn ${x.who}`}><time>{when(x.at)}</time><Answer text={x.text} /></div>)}
+          {t.turns.map((x, i) => <div key={i} className={`turn ${x.who}`}><time>{when(x.at)}</time><Answer text={x.text} /><Files files={x.files} /></div>)}
           {live && <p className="task-now"><span className="sv-dot" />{t.state === 'queued' ? tr('Waiting for a free place') : t.now || tr('Starting…')}</p>}
           {[t.pr, ...(t.more ?? []), t.ask].filter(Boolean).map((p) => <Pr key={`${p.repo}#${p.number}`} t={t} p={p} act={act} busy={busy} />)}
           {t.usage && <p className="card-hint task-usage" title={tr('What this task used so far: an estimate at list prices')}>{spentLine(t.usage)}</p>}
