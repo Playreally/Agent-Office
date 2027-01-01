@@ -71,6 +71,7 @@ export const useOffice = create((set, get) => ({
   conn: 'off',
   selected: null,
   profile: null, // whose card is open (a click on someone in the list)
+  actions: [], // the project's own buttons (.agent-office.json "actions"): [{ id, label, restarts }]
   team: initialTeam,
   layout: initialLayout,
   agents: agentsFor(initialTeam, initialLayout, initialMode === 'live'),
@@ -117,6 +118,7 @@ export const useOffice = create((set, get) => ({
   select: (id) => set({ selected: get().selected === id ? null : id }),
   openProfile: (id) => set({ profile: get().agents[id] ? id : null }),
   closeProfile: () => set({ profile: null }),
+  setActions: (list) => set({ actions: (Array.isArray(list) ? list : []).filter((a) => a && typeof a.id === 'string' && typeof a.label === 'string') }),
   setBoss: (boss) => set({ boss, screenOpen: false, nearScreen: null, selected: null, profile: null }),
   setBossName: (bossName) => { try { localStorage.setItem('agent-office-boss', bossName); } catch {} set({ bossName }); },
   setNearScreen: (nearScreen) => set({ nearScreen, ...(nearScreen ? {} : { screenOpen: false }) }),

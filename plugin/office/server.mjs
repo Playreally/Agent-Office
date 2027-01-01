@@ -13,6 +13,7 @@ import { UI_DIR, PREMIUM_UI_DIR, MODELS_DIR, premiumReady, loadConfig, resolveAg
 import { settingsFrom } from './severity.mjs';
 import { PORTS, probe, writeState, clearState } from './net.mjs';
 import { localHost, mayTalk, corsFor } from './origin.mjs';
+import { publicActions, runAction } from './actions.mjs';
 import { startDocker } from './watch-docker.mjs';
 import { startFiles } from './watch-files.mjs';
 import { computeTeam, signature } from './team.mjs';
@@ -106,16 +107,25 @@ function handler(req, res) {
     return;
   }
 
+  // A button of the project (.agent-office.json "actions"): the request names it, the file decides what runs.
+  const action = req.method === 'POST' && /^\/action\/([a-z0-9-]+)$/.exec(String(req.url).split('?')[0]);
+  if (action) {
+    const r = runAction(project, config, action[1]);
+    console.log(`Action ${action[1]}: ${r.ok ? 'started' : r.error}`);
+    res.writeHead(r.status, { ...CORS, 'content-type': 'application/json' }).end(JSON.stringify(r));
+    return;
+  }
+
   if (req.url === '/events') {
     res.writeHead(200, { ...CORS, 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
-    res.write(`data: ${JSON.stringify({ hook: 'Snapshot', services: [...services.values()], logs: recentLogs, project: path.basename(project), team, severity: settingsFrom(config) })}\n\n`);
+    res.write(`data: ${JSON.stringify({ hook: 'Snapshot', services: [...services.values()], logs: recentLogs, project: path.basename(project), team, severity: settingsFrom(config), actions: publicActions(project, config) })}\n\n`);
     clients.add(res);
     req.on('close', () => clients.delete(res));
     return;
   }
 
   if (req.url === '/team') {
-    res.writeHead(200, { ...CORS, 'content-type': 'application/json' }).end(JSON.stringify({ team, project: path.basename(project), severity: settingsFrom(config) }));
+    res.writeHead(200, { ...CORS, 'content-type': 'application/json' }).end(JSON.stringify({ team, project: path.basename(project), severity: settingsFrom(config), actions: publicActions(project, config) }));
     return;
   }
 
@@ -204,7 +214,7 @@ setInterval(() => {
   sig = now;
   Object.assign(config, loadConfig(project));
   sev.reload(config);
-  broadcast({ hook: 'Settings', severity: settingsFrom(config) });
+  broadcast({ hook: 'Settings', severity: settingsFrom(config), actions: publicActions(project, config) });
   const next = computeTeam(project, config);
   if (JSON.stringify(next) !== JSON.stringify(team)) {
     team = next;

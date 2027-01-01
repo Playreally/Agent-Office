@@ -46,9 +46,9 @@ export function loadConfig(projectDir) {
   const file = path.join(projectDir, '.agent-office.json');
   try {
     const c = JSON.parse(fs.readFileSync(file, 'utf8'));
-    return { file, containers: {}, ignoreContainers: [], logs: [], allContainers: false, docker: true, ...c };
+    return { file, containers: {}, ignoreContainers: [], logs: [], allContainers: false, docker: true, actions: [], ...c };
   } catch {
-    return { file: null, containers: {}, ignoreContainers: [], logs: [], allContainers: false, docker: true };
+    return { file: null, containers: {}, ignoreContainers: [], logs: [], allContainers: false, docker: true, actions: [] };
   }
 }
 

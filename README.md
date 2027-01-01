@@ -248,6 +248,14 @@ Your choice is saved in this browser. A project can set its own defaults and rul
 
 `description` is the line under the name (without it, the description in the agent's own file is used). `links` become buttons that open in a new tab; only `http` and `https` addresses are shown. "Give a task" copies a request to paste into a Claude Code session: the office does not start work by itself. "Follow with the camera" is what a click on the row used to do.
 
+**Buttons of your own.** A project can put buttons in the panel; each one runs one Node script of the project on this computer:
+
+```json
+"actions": [{ "id": "restart", "label": "Update and restart", "script": "tools/restart.mjs", "args": ["--quiet"], "restarts": true }]
+```
+
+The script must be inside the project folder and is run with the same Node as the server, never through a shell. The page sends only the action's `id`: what runs is decided by the file, and the script and its arguments are never sent to the page. `restarts: true` says the action stops and starts the office: the page then waits for the new server (on any of its ports) and reloads itself. The rules are in `plugin/office/actions.mjs`, covered by `node --test plugin/office/actions.test.mjs`.
+
 The team comes from `team` in this file, otherwise from your project's `.claude/agents/*.md`, otherwise the three agents the plugin ships (`backend`, `frontend`, `devops`). Changes are picked up within two seconds: new roles get a room and walk in through the front door.
 
 | Environment variable | Default | Meaning |
