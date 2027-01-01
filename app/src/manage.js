@@ -1,4 +1,5 @@
-// The office's own settings, changed from the office: the team, the skills, the rules, the furniture.
+// The office's own settings, changed from the office: the team, the skills, the rules, the schedule, the
+// furniture.
 // Only when the server that serves this page keeps them (it answers GET /hq/config; see README, "Settings from the
 // office"). The plain local office has no such server, and then none of this is shown.
 import { create } from 'zustand';
@@ -20,7 +21,7 @@ export const useManage = create((set, get) => ({
   on: null, // null: not known yet · true: this server keeps settings · false: it does not
   config: null,
   usage: null,
-  sheet: null, // which sheet is open: 'board' | 'team' | 'skills' | 'rules' | 'usage' | 'office' | 'system'
+  sheet: null, // which sheet is open: 'board' | 'team' | 'skills' | 'rules' | 'schedule' | 'usage' | 'office' | 'system'
   focus: null, // whom the team sheet opens on
   open: (sheet, focus = null) => set({ sheet, focus }),
   close: () => set({ sheet: null, focus: null }),

@@ -8,7 +8,7 @@ import { useCounts } from './Screen.jsx';
 import { tr } from './text.js';
 
 const MENU = [
-  ['team', tr('Team')], ['skills', tr('Skills')], ['rules', tr('Rules')],
+  ['team', tr('Team')], ['skills', tr('Skills')], ['rules', tr('Rules')], ['schedule', tr('Schedule')],
   ['usage', tr('Usage')], ['office', tr('Office')], ['system', tr('System')],
 ];
 
@@ -27,7 +27,7 @@ export default function Header() {
   useEffect(() => { if (on) useBoard.getState().load(); return () => useBoard.getState().stop(); }, [on]);
   const bad = c.critical + c.major;
   if (!on || !config) return null;
-  const n = { team: config.team.length + 1, skills: config.skills.length };
+  const n = { team: config.team.length + 1, skills: config.skills.length, schedule: config.schedule?.rows.filter((r) => r.on).length };
   const now = board.on ? numbers(board.tasks) : null;
   const go = (tab) => { useBoard.setState({ tab }); open('board'); };
   return (
@@ -42,7 +42,7 @@ export default function Header() {
         </button>
       )}
       <nav className="hdr-menu" aria-label={tr('Manage the office')}>
-        {MENU.map(([k, label]) => (
+        {MENU.filter(([k]) => k !== 'schedule' || config.schedule).map(([k, label]) => (
           <button key={k} type="button" className={sheet === k ? 'on' : ''} aria-haspopup="dialog" onClick={() => open(k)}>
             {label}{n[k] !== undefined && <i>{n[k]}</i>}
           </button>

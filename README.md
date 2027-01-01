@@ -302,14 +302,14 @@ The office itself starts no work: "Give a task" copies a request for Claude Code
 
 ### Settings from the office
 
-The plain office shows a project; it does not change it. When the page is served by a server that answers `GET /hq/config` with JSON, a bar appears over the office, and its sheets change the project from there: **Team** (each person's name, look and desk, their role, when work goes to them, their instructions, model, effort and skills; add or remove a teammate), **Skills**, **Rules**, **Usage** (tokens and estimated cost per person), **Office** (the furniture of a [picture office](#a-picture-office)) and **System**. A person's card gets an "Edit…" button, and each task shows what it used.
+The plain office shows a project; it does not change it. When the page is served by a server that answers `GET /hq/config` with JSON, a bar appears over the office, and its sheets change the project from there: **Team** (each person's name, look and desk, their role, when work goes to them, their instructions, model, effort and skills; add or remove a teammate), **Skills**, **Rules**, **Schedule** (tasks that start by themselves), **Usage** (tokens and estimated cost per person), **Office** (the furniture of a [picture office](#a-picture-office)) and **System**. A person's card gets an "Edit…" button, and each task shows what it used.
 
 The office only sends fields; the server decides what they become (in [plaizcoins-hq](https://github.com/Playreally/plaizcoins-hq): one commit per change to the project's own repository). What the server must answer:
 
 | Request | Answer |
 | --- | --- |
-| `GET /hq/config` | `{ team: [{ id, room, about, when, instructions, model, effort, skills, person: { name, actor }, desk }], manager: { person }, skills: [{ name, description, body, usedBy }], rules: { everyone, server }, defaults: { model, effort }, choices: { models, efforts, actors, desks }, arrangement: { disabled, items }, system: { commit, office, claude, repo } }` |
-| `POST /hq/config/<kind>` with the fields of one change; kinds: `worker`, `worker-remove`, `skill`, `skill-remove`, `rules`, `arrangement` | `{ ok, commit: { sha, url }, applied, unchanged, config }`, or `{ error }` with status 400 (refused), 409 (changed elsewhere meanwhile) |
+| `GET /hq/config` | `{ team: [{ id, room, about, when, instructions, model, effort, skills, person: { name, actor }, desk }], manager: { person }, skills: [{ name, description, body, usedBy }], rules: { everyone, server }, defaults: { model, effort }, choices: { models, efforts, actors, desks }, arrangement: { disabled, items }, system: { commit, office, claude, repo } }`; with `schedule: { zone: { id, name }, hint, rows: [{ id, agent, text, days: ['mon'], time: '09:00', on, last: '2027-03-08' or null, next: <ms> or null }] }` the bar also gets **Schedule** |
+| `POST /hq/config/<kind>` with the fields of one change; kinds: `worker`, `worker-remove`, `skill`, `skill-remove`, `rules`, `arrangement`, `schedule` (a row; `{ id, on }` alone is its switch), `schedule-remove` | `{ ok, commit: { sha, url }, applied, unchanged, config }`, or `{ error }` with status 400 (refused), 409 (changed elsewhere meanwhile) |
 | `GET /hq/config/history` | `{ commits: [{ sha, title, at, by, url }] }` |
 | `GET /hq/usage` | `{ workers: { <id>: { tasks, cost, in, out, cacheRead, cacheWrite, models, last } }, total, since, kept }` |
 | `POST /hq/logout` | ends the session; the page then opens `/hq/login` |
@@ -335,7 +335,7 @@ The same server may also keep an open conversation with the manager. With `/hq/c
 
 | Request | Answer |
 | --- | --- |
-| `GET /hq/board` | `{ tasks: [{ id, agent, title, state, now, created, updated, since, answered, took, last, cost, steps: { total, done } or null, handled, pr, more, ask }] }`; a PR here also has `approved` and `careful` |
+| `GET /hq/board` | `{ tasks: [{ id, agent, title, state, now, created, updated, since, answered, took, last, cost, steps: { total, done } or null, scheduled, handled, pr, more, ask }] }`; a PR here also has `approved` and `careful` |
 | `GET /hq/tasks/<id>` | `{ task }`, with its conversation |
 | `POST /hq/tasks/<id>/approve` `{ number, repo, sha }` | runs CI and merges when it passes on that commit; `unapprove` takes it back |
 | `POST /hq/tasks/<id>/handled` | it no longer waits for you; the PR stays open |

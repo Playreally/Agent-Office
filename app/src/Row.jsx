@@ -68,7 +68,7 @@ export function Row({ t, showDept = true }) {
         <span className={`row-mark ${place} ${bad ? 'bad' : ''}`} aria-hidden="true">{place === 'running' ? <i className="spin" /> : place === 'waiting' ? '!' : t.state === 'stopped' ? '–' : '✓'}</span>
         <button type="button" className="row-text" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>
           <b dir={dirOf(t.title)}>{t.title}</b>
-          <span>{showDept && <DeptTag name={who && deptOf(who)} />}{t.aboutName && <i className="task-about">{t.aboutName}</i>}<em>{lineOf(t, name)}</em></span>
+          <span>{showDept && <DeptTag name={who && deptOf(who)} />}{t.aboutName && <i className="task-about">{t.aboutName}</i>}{t.scheduled && <i className="task-about">{tr('Scheduled')}</i>}<em>{lineOf(t, name)}</em></span>
         </button>
         {LIVE.has(t.state) && pc !== null && <Ring value={pc} />}
         <RowButton t={t} open={() => setOpen(true)} say={setError} />
