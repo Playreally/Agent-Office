@@ -10,6 +10,7 @@ import ProjectActions from './Actions.jsx';
 import Header from './Header.jsx';
 import DeptCard from './Dept.jsx';
 import Chat from './Chat.jsx';
+import Activity from './Activity.jsx';
 import { ErrorSettings, Services, useCounts } from './Screen.jsx';
 import { deptOf, departments } from './depts.js';
 import { useManage, modelName } from './manage.js';
@@ -467,7 +468,7 @@ export default function App() {
         {picture ? <SceneStage /> : known ? <Suspense fallback={<div />}><Scene3D /></Suspense> : <div />}
         <AlertBanner />
       </div>
-      {managed ? <Chat /> : <Panel />}
+      {managed ? <><Activity /><Chat /></> : <Panel />}
       <AgentCard />
       <DeptCard />
       {notice && <p className="notice" role="alert">{notice}<button type="button" className="card-x" onClick={() => setNotice('')} aria-label={tr('Close')}>×</button></p>}
