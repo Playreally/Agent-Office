@@ -1,5 +1,7 @@
 // The bar over the office: everything that is managed from here. Shown only when the server keeps the office's
 // settings (manage.js); each entry opens a sheet (Manage.jsx).
+import { useEffect } from 'react';
+import { useBoard, numbers } from './work.js';
 import { useManage } from './manage.js';
 import { useOffice } from './store.js';
 import { useCounts } from './Screen.jsx';
@@ -21,12 +23,24 @@ export default function Header() {
   const working = useOffice((s) => Object.values(s.agents).filter((a) => a.state === 'working').length);
   const conn = useOffice((s) => s.conn);
   const c = useCounts();
+  const board = useBoard();
+  useEffect(() => { if (on) useBoard.getState().load(); return () => useBoard.getState().stop(); }, [on]);
   const bad = c.critical + c.major;
   if (!on || !config) return null;
   const n = { team: config.team.length + 1, skills: config.skills.length };
+  const now = board.on ? numbers(board.tasks) : null;
+  const go = (tab) => { useBoard.setState({ tab }); open('board'); };
   return (
     <header className="hdr">
       <b className="hdr-title"><i className="hdr-mark" aria-hidden="true" />{title}</b>
+      {now && (
+        <button type="button" className={`hdr-board ${sheet === 'board' ? 'on' : ''}`} aria-haspopup="dialog" onClick={() => go('all')}>
+          {tr('Task board')}
+          <span className="hb run" title={tr('Running')}><i />{now.running.length}</span>
+          <span className={`hb wait ${now.waiting.length ? 'some' : ''}`} title={tr('Waiting for you')}><i />{now.waiting.length}</span>
+          <span className="hb done" title={tr('Done today')}><i />{now.today}</span>
+        </button>
+      )}
       <nav className="hdr-menu" aria-label={tr('Manage the office')}>
         {MENU.map(([k, label]) => (
           <button key={k} type="button" className={sheet === k ? 'on' : ''} aria-haspopup="dialog" onClick={() => open(k)}>

@@ -323,6 +323,24 @@ The same server may also keep an open conversation with the manager. With `/hq/c
 | `POST /hq/chat/new` | starts over |
 | `GET /hq/tasks?agents=a,b` | the tasks of several people; `about: [{ id, name, hint }]` in the answer offers what a task can be about, sent back as `about` |
 
+**The task board.** With `/hq/board` there, the bar gets a **Task board** button that counts what runs, what waits for you and what was done today, and a department's card shows its numbers, each person's progress and its tasks as rows. A row has one button: **Approve** for a plain change, **Review** for one marked `careful`. Progress is shown in percent only when the worker keeps a list of steps.
+
+| Request | Answer |
+| --- | --- |
+| `GET /hq/board` | `{ tasks: [{ id, agent, title, state, now, created, updated, since, answered, took, last, cost, steps: { total, done } or null, handled, pr, more, ask }] }`; a PR here also has `approved` and `careful` |
+| `GET /hq/tasks/<id>` | `{ task }`, with its conversation |
+| `POST /hq/tasks/<id>/approve` `{ number, repo, sha }` | runs CI and merges when it passes on that commit; `unapprove` takes it back |
+| `POST /hq/tasks/<id>/handled` | it no longer waits for you; the PR stays open |
+
+**Outside tools.** With `/hq/connections` there, a department's card shows its tools and connects more over MCP (sign in, a token, or open). The server keeps the tokens and never sends one back.
+
+| Request | Answer |
+| --- | --- |
+| `GET /hq/connections` | `{ builtin: [{ id, name, about, agents }], connections: [{ id, name, url, depts, access, auth, state, error, tools: [{ name, about, readOnly }], usable }], presets: [{ name, url, auth, client, hint }], redirect }` |
+| `POST /hq/connections` `{ name, url, auth, token, clientId, clientSecret, access, depts }` | the same, with `connection` |
+| `POST /hq/connections/<id>/change`, `check`, `remove` | the same |
+| `POST /hq/connections/<id>/sign-in` `{ dept }` | `{ url }` to open; the server comes back to `/?dept=<name>&tools=<id>`, or `/?connect=<what went wrong>` |
+
 **Departments.** A role may have a `dept` (in `.agent-office.json`, or under Team). In a picture office every desk then has a plate with its role, and every department a sign; a click on a sign opens the department: its people, a place to write to them, what waits, what runs and what was done.
 
 `choices.actors` and `choices.desks` may be empty (an office that is not a picture office): looks and desks are then not offered. The code is in `app/src/manage.js`, `Header.jsx` and `Manage.jsx`; the sheets are loaded only when one is opened.

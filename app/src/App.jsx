@@ -11,7 +11,7 @@ import Header from './Header.jsx';
 import DeptCard from './Dept.jsx';
 import Chat from './Chat.jsx';
 import { ErrorSettings, Services, useCounts } from './Screen.jsx';
-import { deptOf } from './depts.js';
+import { deptOf, departments } from './depts.js';
 import { useManage, modelName } from './manage.js';
 import { replayUrl, startReplay, stopReplay } from './replay.js';
 import SceneStage from './scene/Stage.jsx';
@@ -432,6 +432,18 @@ export default function App() {
   // a hosted office shows what really happens: the simulation is for trying the plain one
   useEffect(() => { if (managed && mode !== 'live') useOffice.getState().setMode('live'); }, [managed, mode]);
   useEffect(() => { if (!replayUrl()) useManage.getState().load(); }, []);
+  // back from a tool's sign-in: open its department where he left it (the address is then put back as it was)
+  const people = useOffice((s) => s.team.length);
+  const [notice, setNotice] = useState('');
+  useEffect(() => {
+    if (!managed || !people) return;
+    const q = new URLSearchParams(location.search);
+    if (q.get('connect')) setNotice(q.get('connect').slice(0, 300));
+    if (q.get('dept') && departments(useOffice.getState().team).some((d) => d.name === q.get('dept'))) useOffice.setState({ dept: q.get('dept'), deptTool: q.get('tools'), profile: null });
+    else if (!q.get('connect')) return;
+    for (const k of ['dept', 'tools', 'connect']) q.delete(k);
+    history.replaceState(null, '', `${location.pathname}${q.size ? `?${q}` : ''}`);
+  }, [managed, people]);
   const replay = replayUrl();
   useEffect(() => {
     if (!replay) return;
@@ -455,6 +467,7 @@ export default function App() {
       {managed ? <Chat /> : <Panel />}
       <AgentCard />
       <DeptCard />
+      {notice && <p className="notice" role="alert">{notice}<button type="button" className="card-x" onClick={() => setNotice('')} aria-label={tr('Close')}>×</button></p>}
       {sheet && <Suspense fallback={null}><Sheets /></Suspense>}
     </div>
   );

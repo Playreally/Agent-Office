@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { placeOf, percent, numbers, span } from '../app/src/work-rules.js';
+
+const pr = (o) => ({ number: 1, state: 'open', ...o });
+test('where a task stands', () => {
+  const at = (o) => placeOf({ state: 'done', ...o });
+  assert.equal(at({ state: 'queued' }), 'running'); assert.equal(at({}), 'done'); assert.equal(at({ state: 'failed' }), 'waiting'); assert.equal(at({ state: 'stopped' }), 'done');
+  assert.equal(at({ pr: pr() }), 'waiting'); assert.equal(at({ pr: pr({ approved: true }) }), 'running'); assert.equal(at({ pr: pr({ state: 'merged' }) }), 'done');
+  assert.equal(at({ pr: pr({ approved: true }), more: [pr()] }), 'waiting'); // the other one still waits
+  assert.equal(at({ pr: pr(), handled: true }), 'done'); assert.equal(at({ state: 'running', pr: pr() }), 'running');
+});
+test('the numbers: today, seven days, and no made-up progress', () => {
+  const now = new Date(2027, 0, 10, 15).getTime(); const h = 3_600_000;
+  const t = (ago, o) => ({ state: 'done', answered: now - ago, updated: now - ago, took: 600_000, cost: 1, ...o });
+  const n = numbers([t(h), t(2 * h, { took: 1_200_000, pr: pr({ state: 'merged' }) }), t(24 * h), t(24 * 30 * h), t(h, { state: 'running', answered: null, took: null })], now);
+  assert.deepEqual([n.today, n.merged, n.running.length, n.done.length, n.cost], [2, 1, 1, 4, 3]);
+  assert.deepEqual(n.perDay, [0, 0, 0, 0, 0, 1, 2]); assert.equal(Math.round(n.took), 800_000); assert.equal(n.tookPerDay[0], null);
+  assert.equal(percent({ steps: null }), null); assert.equal(percent({ steps: { total: 3, done: 1 } }), 33);
+  assert.deepEqual([45_000, 14 * 60_000, 125 * 60_000, 3 * 24 * h, null].map(span), ['45s', '14m', '2h 5m', '3d', '–']);
+});
