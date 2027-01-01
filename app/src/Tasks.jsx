@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { tr, LOCALE, dirOf } from './text.js';
 import { spentLine } from './spent.js';
 import { LIVE } from './work-rules.js';
+import { useAttach, AttachButton, Added, SentFiles, learnLimits } from './Files.jsx';
 
 export { LIVE };
 const STATE = { queued: 'waiting', running: 'working', done: 'done', failed: 'did not finish', stopped: 'stopped', interrupted: 'interrupted' };
@@ -15,6 +16,7 @@ export async function ask(url, body) {
   if (!String(r.headers.get('content-type')).includes('application/json')) throw Object.assign(new Error(tr('No answer from the server.')), { none: r.ok || r.status === 404 });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  learnLimits(j.files);
   return j;
 }
 
@@ -100,11 +102,13 @@ export function Task({ t, who, first, bare, reload }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const files = useAttach();
+  const ready = (text.trim() || files.some) && !files.busy && !busy;
   const live = LIVE.has(t.state);
   const Box = bare ? 'div' : 'li';
   const act = async (what, body = {}) => {
     setBusy(true); setError('');
-    try { await api(`/${t.id}/${what}`, body); if (what === 'reply') setText(''); } catch (e) { setError(e.message); }
+    try { await api(`/${t.id}/${what}`, body); if (what === 'reply') { setText(''); files.clear(); } } catch (e) { setError(e.message); }
     setBusy(false); reload();
   };
   return (
@@ -114,16 +118,18 @@ export function Task({ t, who, first, bare, reload }) {
       </button>}
       {open && (
         <div className="task-body">
-          {t.turns.map((x, i) => <div key={i} className={`turn ${x.who}`}><time>{when(x.at)}</time><Answer text={x.text} /></div>)}
+          {t.turns.map((x, i) => <div key={i} className={`turn ${x.who}`}><time>{when(x.at)}</time><Answer text={x.text} /><SentFiles files={x.files} /></div>)}
           {live && <p className="task-now"><span className="sv-dot" />{t.state === 'queued' ? tr('Waiting for a free place') : t.now || tr('Starting…')}</p>}
           {[t.pr, ...(t.more ?? []), t.ask].filter(Boolean).map((p) => <Pr key={`${p.repo}#${p.number}`} t={t} p={p} act={act} busy={busy} />)}
           {t.usage && <p className="card-hint task-usage" title={tr('What this task used so far: an estimate at list prices')}>{spentLine(t.usage)}</p>}
           {error && <p className="task-error" role="alert">{error}</p>}
           {live ? <button type="button" className="card-btn" disabled={busy} onClick={() => act('stop')}>{tr('Stop')}</button>
             : t.pr?.state !== 'merged' && (
-              <form className="task-reply" onSubmit={(e) => { e.preventDefault(); if (text.trim()) act('reply', { text }); }}>
-                <textarea className="card-task" rows={1} dir="auto" value={text} placeholder={tr('Reply…')} aria-label={tr('Reply')} onChange={(e) => setText(e.target.value)} />
-                <button className="card-btn" disabled={busy || !text.trim()}>{tr('Send')}</button>
+              <form className="task-reply" {...files.drop} onSubmit={(e) => { e.preventDefault(); if (ready) act('reply', { text, ...files.body }); }}>
+                <Added files={files} />
+                <AttachButton files={files} disabled={busy} />
+                <textarea className="card-task" rows={1} dir="auto" value={text} placeholder={tr('Reply…')} aria-label={tr('Reply')} onPaste={files.onPaste} onChange={(e) => setText(e.target.value)} />
+                <button className="card-btn" disabled={!ready}>{tr('Send')}</button>
               </form>
             )}
         </div>
@@ -143,9 +149,11 @@ export function GiveTask({ agent: only, name: onlyName, people, about = [], task
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const files = useAttach();
+  const ready = (text.trim() || files.some) && !files.busy && !busy;
   const give = async () => {
     setBusy(true); setError('');
-    try { await api('', { agent, text, ...(about.length > 1 ? { about: topic } : {}) }); setText(''); } catch (e) { setError(e.message); }
+    try { await api('', { agent, text, ...files.body, ...(about.length > 1 ? { about: topic } : {}) }); setText(''); files.clear(); } catch (e) { setError(e.message); }
     setBusy(false); reload();
   };
   return (
@@ -157,11 +165,15 @@ export function GiveTask({ agent: only, name: onlyName, people, about = [], task
           {about.length > 1 && <div className="pick about" role="group" aria-label={tr('About')}><span>{tr('About')}</span>{about.map((x) => <button key={x.id} type="button" className={topic === x.id ? 'on' : ''} aria-pressed={topic === x.id} title={x.hint} onClick={() => setOn(x.id)}>{x.name}</button>)}</div>}
         </div>
       )}
+      <div className="give-box" {...files.drop}>
       <textarea className="card-task" rows={3} dir="auto" value={text} placeholder={tr('What should {name} do?', { name })} aria-label={tr('Give a task')}
-        onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && text.trim() && !busy) give(); }} />
+        onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && ready) give(); }} onPaste={files.onPaste} />
+      <Added files={files} />
       <div className="card-row">
-        <button type="button" className="card-btn main" disabled={busy || !text.trim()} onClick={give}>{tr('Send')}</button>
+        <AttachButton files={files} disabled={busy} />
+        <button type="button" className="card-btn main" disabled={!ready} onClick={give}>{tr('Send')}</button>
         <span className="card-hint">{tr('Code changes come back as a draft PR. Nothing is merged without your click.')}</span>
+      </div>
       </div>
       {(error || offline) && <p className="task-error" role="alert">{error || offline}</p>}
       {tasks.length > 0 && <><h3>{tr('Tasks')}</h3><ul className="tasks">{tasks.map((t, i) => <Task key={t.id} t={t} first={i === 0} reload={reload} />)}</ul></>}
