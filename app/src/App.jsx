@@ -237,7 +237,7 @@ function PremiumLink() {
 }
 
 function Panel() {
-  const { mode, conn, agents, selected, feed, setMode, select, muted, toggleMute, clearErrors, replayInfo } = useOffice();
+  const { mode, conn, agents, selected, feed, setMode, select, openProfile, muted, toggleMute, clearErrors, replayInfo } = useOffice();
   const isReplay = !!replayInfo;
   const list = Object.values(agents);
   const sel = selected && agents[selected];
@@ -291,7 +291,7 @@ function Panel() {
             const isBad = a.state === 'panic' || a.down;
             const vis = visibleSev(isBad ? maxSev(maxSev(a.sev ?? 'info', a.down?.severity ?? 'info'), a.alarm?.severity ?? 'major') : a.sev, settings);
             return (
-              <button key={a.id} className={`agent-row ${selected === a.id ? 'sel' : ''} ${isBad ? 'bad' : ''} ${vis ? `sev-${vis}` : ''}`} onClick={() => select(a.id)}>
+              <button key={a.id} className={`agent-row ${selected === a.id ? 'sel' : ''} ${isBad ? 'bad' : ''} ${vis ? `sev-${vis}` : ''}`} onClick={() => openProfile(a.id)}>
                 <span className="dot" style={{ background: a.color }} />
                 <span className="nm">
                   {a.name}
@@ -336,6 +336,115 @@ function Panel() {
         </div>
       </div>
     </aside>
+  );
+}
+
+// A click on someone in the list opens their card: who they are, what they are doing now, and what you can do.
+// "About" and "links" come from the team entry (.agent-office.json: description, links: [{ label, url }]).
+const webLink = (l) => l && typeof l.label === 'string' && /^https?:\/\//i.test(String(l.url || ''));
+function AgentCard() {
+  const id = useOffice((s) => s.profile);
+  const a = useOffice((s) => (s.profile ? s.agents[s.profile] : null));
+  const def = useOffice((s) => (s.profile ? s.team.find((t) => t.id === s.profile) : null));
+  const services = useOffice((s) => s.services);
+  const settings = useOffice((s) => s.settings);
+  const selected = useOffice((s) => s.selected);
+  const { closeProfile, select, clearErrors } = useOffice();
+  const [task, setTask] = useState('');
+  const [copied, setCopied] = useState('');
+  useEffect(() => { setTask(''); setCopied(''); }, [id]);
+  useEffect(() => {
+    if (!id) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') closeProfile(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [id, closeProfile]);
+  if (!a) return null;
+
+  const isBad = a.state === 'panic' || a.down;
+  const vis = visibleSev(isBad ? maxSev(maxSev(a.sev ?? 'info', a.down?.severity ?? 'info'), a.alarm?.severity ?? 'major') : a.sev, settings);
+  const stateText = a.down ? STATE_LABEL('down') : a.state === 'panic' ? `${SEV[vis ?? 'major'].label}!` : STATE_LABEL(a.state);
+  // with no task set, someone at work is doing the last thing their log says
+  const now = a.down ? `💥 ${a.down.service} ${a.down.reason}` : a.state === 'panic' ? `🔥 ${a.alarm?.text}`
+    : a.task || (a.state === 'working' && a.log[0]?.text) || tr('Nothing right now');
+  const about = id === 'manager' ? tr('Runs the session and hands the work to the team.') : def?.description || '';
+  const links = (def?.links || []).filter(webLink);
+  const mine = Object.values(services).filter((s) => s.agent === id && s.state !== 'removed');
+  const recent = a.log.filter((l) => atLeast(l.severity ?? 'info', settings.feedMin)).slice(0, 8);
+  const request = id === 'manager' ? task.trim() : `Use the ${id} agent for this: ${task.trim()}`;
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(request); setCopied('ok'); } catch { setCopied('manual'); }
+  };
+
+  return (
+    <div className="card-veil" onClick={closeProfile}>
+      <section className="card" role="dialog" aria-modal="true" aria-label={a.name} onClick={(e) => e.stopPropagation()}>
+        <header className="card-head">
+          <span className="card-face" style={{ background: a.color }}>{a.name.slice(0, 1)}</span>
+          <div className="card-who">
+            <h2>{a.name}</h2>
+            <p>{id === 'manager' ? tr('Manager') : a.title}</p>
+          </div>
+          <span className={`st st-${a.down ? 'down' : a.state} ${vis ? `sev-${vis}` : ''}`}>{stateText}</span>
+          <button type="button" className="card-x" onClick={closeProfile} aria-label={tr('Close')}>×</button>
+        </header>
+
+        {about && <p className="card-about">{about}</p>}
+
+        <h3>{tr('Now')}</h3>
+        <p className="card-now">{now}</p>
+
+        {mine.length > 0 && (
+          <>
+            <h3>{tr('Services')}</h3>
+            <ul className="card-list">
+              {mine.map((sv) => (
+                <li key={sv.id} className={`sv sv-${sv.state}`}>
+                  <span className="sv-dot" />
+                  <b>{sv.name}</b>
+                  <span>{sv.state === 'up' && sv.detail ? sv.detail : `${SERVICE_LABEL(sv.state)}${sv.detail ? ` · ${sv.detail}` : ''}`}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        <h3>{tr('Recent activity')}</h3>
+        {recent.length === 0 ? <p className="card-empty">{tr('Nothing yet')}</p> : (
+          <ul className="card-list card-log">
+            {recent.map((l, i) => {
+              const sev = visibleSev(l.severity, settings);
+              return (
+                <li key={l.key ? `${l.key}` : i} className={sev ? `sev-${sev}` : ''}>
+                  <time>{l.time}</time>
+                  <span>{l.source && <i className="src">{l.source}</i>}{l.text}{l.count > 1 && <i className="rep">×{l.count}</i>}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <h3>{tr('Give a task')}</h3>
+        <textarea className="card-task" rows={2} value={task} placeholder={tr('What should {name} do?', { name: a.name })}
+          onChange={(e) => { setTask(e.target.value); setCopied(''); }} />
+        <div className="card-row">
+          <button type="button" className="card-btn main" disabled={!task.trim()} onClick={copy}>{tr('Copy the request')}</button>
+          <span className="card-hint">
+            {copied === 'ok' ? tr('Copied. Paste it into a Claude Code session in this project.')
+              : copied === 'manual' ? tr('Could not copy. Select the text below and copy it.')
+              : tr('The office cannot start work by itself: the request is pasted into Claude Code.')}
+          </span>
+        </div>
+        {copied === 'manual' && <input className="card-task" readOnly value={request} onFocus={(e) => e.target.select()} />}
+
+        <div className="card-actions">
+          <button type="button" className="card-btn" onClick={() => { if (selected !== id) select(id); closeProfile(); }}>{tr('Follow with the camera')}</button>
+          {selected === id && <button type="button" className="card-btn" onClick={() => select(id)}>{tr('Stop following')}</button>}
+          {a.errors > 0 && <button type="button" className="card-btn" onClick={() => clearErrors(id)}>{tr('Clear alerts ({n})', { n: a.errors })}</button>}
+          {links.map((l) => <a key={l.url} className="card-btn" href={l.url} target="_blank" rel="noopener noreferrer">{l.label} ↗</a>)}
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -449,6 +558,7 @@ export default function App() {
         <BossHud />
       </div>
       <Panel />
+      <AgentCard />
     </div>
   );
 }
