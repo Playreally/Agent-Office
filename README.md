@@ -314,6 +314,17 @@ The office only sends fields; the server decides what they become (in [plaizcoin
 | `GET /hq/usage` | `{ workers: { <id>: { tasks, cost, in, out, cacheRead, cacheWrite, models, last } }, total, since, kept }` |
 | `POST /hq/logout` | ends the session; the page then opens `/hq/login` |
 
+The same server may also keep an open conversation with the manager. With `/hq/config` there, the side panel gives its place to it (the error settings, the sound and the services move to **System**, and the office stays in Live):
+
+| Request | Answer |
+| --- | --- |
+| `GET /hq/chat` | `{ chat: null }`, or `{ chat: { id, state, now, usage, pr, more, ask, turns: [{ who, at, text, agent, task }] }, tasks }`. `who`: `you`, `agent` (the manager), `hq` (a note), `assign` (work handed to `agent` as `task`), `worker` (that work's answer) |
+| `POST /hq/chat` `{ text }` | a message; it may be sent while he works |
+| `POST /hq/chat/new` | starts over |
+| `GET /hq/tasks?agents=a,b` | the tasks of several people; `about: [{ id, name, hint }]` in the answer offers what a task can be about, sent back as `about` |
+
+**Departments.** A role may have a `dept` (in `.agent-office.json`, or under Team). In a picture office every desk then has a plate with its role, and every department a sign; a click on a sign opens the department: its people, a place to write to them, what waits, what runs and what was done.
+
 `choices.actors` and `choices.desks` may be empty (an office that is not a picture office): looks and desks are then not offered. The code is in `app/src/manage.js`, `Header.jsx` and `Manage.jsx`; the sheets are loaded only when one is opened.
 
 ### Who can talk to the server

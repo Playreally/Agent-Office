@@ -5,6 +5,7 @@ import { useOffice } from './store.js';
 import { useManage, hq, count, money, modelName, spentLine } from './manage.js';
 import { signOut } from './Header.jsx';
 import ProjectActions from './Actions.jsx';
+import { ErrorSettings, Services } from './Screen.jsx';
 import { tr, LOCALE } from './text.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -143,12 +144,13 @@ function Looks({ value, onChange, wornBy }) {
 
 // ---------- the team
 const STARTER = (role) => `You are the ${role || '…'} of this team.\n\nWhat you own:\n- \n\nHow you work:\n- \n`;
+const DEPTS = 'dept-list';
 const blankWorker = (config) => {
   const worn = new Set([config.manager.person.actor, ...config.team.map((w) => w.person.actor)]);
   const free = (list, taken) => list.find((x) => !taken.has(x)) ?? '';
-  return { isNew: true, id: '', room: '', about: '', when: '', instructions: STARTER(''), model: '', effort: '', skills: [], person: { name: '', actor: free(config.choices.actors, worn) || config.choices.actors[0] || '' }, desk: free(config.choices.desks, new Set(config.team.map((w) => w.desk))) };
+  return { isNew: true, id: '', room: '', dept: '', about: '', when: '', instructions: STARTER(''), model: '', effort: '', skills: [], person: { name: '', actor: free(config.choices.actors, worn) || config.choices.actors[0] || '' }, desk: free(config.choices.desks, new Set(config.team.map((w) => w.desk))) };
 };
-const workerForm = (w) => ({ id: w.id, room: w.room, about: w.about, when: w.when, instructions: w.instructions, model: w.model, effort: w.effort, skills: w.skills, person: { ...w.person }, desk: w.desk });
+const workerForm = (w) => ({ id: w.id, room: w.room, dept: w.dept ?? '', about: w.about, when: w.when, instructions: w.instructions, model: w.model, effort: w.effort, skills: w.skills, person: { ...w.person }, desk: w.desk });
 
 function WorkerForm({ start, said, onDirty, onSaved, onRemoved }) {
   const config = useManage((s) => s.config);
@@ -184,6 +186,10 @@ function WorkerForm({ start, said, onDirty, onSaved, onRemoved }) {
           <input className="mono" value={id} maxLength={40} placeholder="qa" onChange={(e) => set({ id: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') })} />
         </Field>
       )}
+      <Field label={tr('Department')} hint={tr('Who works together. Each department has a sign in the office. A new name makes a new one.')}>
+        <input value={f.dept} maxLength={30} dir="auto" list={DEPTS} placeholder={tr('None')} onChange={(e) => set({ dept: e.target.value })} />
+        <datalist id={DEPTS}>{[...new Set(config.team.map((w) => w.dept).filter(Boolean))].map((d) => <option key={d} value={d} />)}</datalist>
+      </Field>
       {config.choices.desks.length > 0 && (
         <Field label={tr('Desk')} hint={tr('If someone sits there, the two change places.')}>
           <select value={f.desk} onChange={(e) => set({ desk: e.target.value })}>
@@ -492,6 +498,8 @@ function OfficeSheet() {
 // ---------- the system
 function SystemSheet() {
   const sys = useManage((s) => s.config.system) ?? {};
+  const muted = useOffice((s) => s.muted);
+  const toggleMute = useOffice((s) => s.toggleMute);
   const [log, setLog] = useState(null);
   useEffect(() => { hq('config/history').then((j) => setLog(j.commits), () => setLog([])); }, []);
   return (
@@ -506,6 +514,12 @@ function SystemSheet() {
           </ul>
           <span className="card-hint">{tr('Changes made in these sheets hold at once. New code, and anything changed by hand in the repository, arrives with the button below; it stops the tasks that are running.')}</span>
           <ProjectActions />
+        </div>
+        <div className="fld wide">
+          <span className="fld-l">{tr('This screen')}</span>
+          <button type="button" className="card-btn sound" onClick={toggleMute}>{muted ? tr('🔕 Sound is off') : tr('🔔 Sound is on')}</button>
+          <ErrorSettings />
+          <Services />
         </div>
         <div className="fld wide">
           <span className="fld-l">{tr('Lately')}</span>

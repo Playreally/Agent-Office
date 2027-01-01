@@ -74,6 +74,7 @@ export const useOffice = create((set, get) => ({
   mode: initialMode,
   conn: 'off',
   selected: null,
+  dept: null, // which department's card is open
   profile: null, // whose card is open (a click on someone in the list)
   actions: [], // the project's own buttons (.agent-office.json "actions"): [{ id, label, restarts }]
   team: initialTeam,
@@ -128,7 +129,10 @@ export const useOffice = create((set, get) => ({
   setTimeOffset: (timeOffsetH) => set({ timeOffsetH }),
   toggleMute: () => set({ muted: !get().muted }),
   select: (id) => set({ selected: get().selected === id ? null : id }),
-  openProfile: (id) => set({ profile: get().agents[id] ? id : null }),
+  // where the manager has an open chat beside the office, a click on him goes there
+  chatOpen: false, chatCall: 0,
+  openProfile: (id) => (id === 'manager' && get().chatOpen ? set({ dept: null, chatCall: get().chatCall + 1 }) : set({ profile: get().agents[id] ? id : null, dept: null })),
+  openDept: (dept) => (dept === 'Management' && get().chatOpen ? set({ chatCall: get().chatCall + 1 }) : set({ dept, profile: null })),
   closeProfile: () => set({ profile: null }),
   setActions: (list) => set({ actions: (Array.isArray(list) ? list : []).filter((a) => a && typeof a.id === 'string' && typeof a.label === 'string') }),
   setBoss: (boss) => set({ boss, screenOpen: false, nearScreen: null, selected: null, profile: null }),
