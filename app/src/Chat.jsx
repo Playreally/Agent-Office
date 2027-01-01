@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useOffice } from './store.js';
 import { ask, api, Answer, Pr, Task, when, LIVE } from './Tasks.jsx';
+import { useAttach, AttachButton, Added, SentFiles } from './Files.jsx';
 import Icon from './Icon.jsx';
 import { spentLine } from './spent.js';
 import { tr } from './text.js';
@@ -27,6 +28,7 @@ export default function Chat() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [fresh, setFresh] = useState(false); // "new conversation" asked
+  const files = useAttach();
   const list = useRef(null), box = useRef(null), timer = useRef(0), stick = useRef(true), seq = useRef(0);
 
   const load = useCallback(async () => {
@@ -51,7 +53,8 @@ export default function Chat() {
   useLayoutEffect(() => { const b = box.current; if (b) { b.style.height = 'auto'; b.style.height = `${Math.min(180, b.scrollHeight + 2)}px`; } }, [text]);
 
   const doing = async (fn) => { setBusy(true); setError(''); try { await fn(); await load(); } catch (e) { setError(e.message); } setBusy(false); };
-  const send = () => { if (text.trim() && !busy) { stick.current = true; doing(async () => { await ask('/hq/chat', { text }); setText(''); }); } };
+  const ready = (text.trim() || files.some) && !files.busy && !busy;
+  const send = () => { if (ready) { stick.current = true; doing(async () => { await ask('/hq/chat', { text, ...files.body }); setText(''); files.clear(); }); } };
   const live = LIVE.has(chat?.state);
   const task = (id) => tasks.find((t) => t.id === id);
   const running = tasks.filter((t) => LIVE.has(t.state));
@@ -60,7 +63,7 @@ export default function Chat() {
   for (const [i, x] of (chat?.turns ?? []).entries()) if (x.who === 'worker') last.set(x.task, i);
 
   return (
-    <aside className="panel chat" aria-label={tr('Chat with {name}', { name })}>
+    <aside {...files.drop} className="panel chat" aria-label={tr('Chat with {name}', { name })}>
       <header className="chat-head">
         <span className="dept-face" style={{ background: boss?.color }}><Icon kind="manager" size={18} /></span>
         <div><h1 dir="auto">{name}</h1><p>{live ? tr('Manager · working') : running.length ? tr('Manager · {n} at work for you', { n: running.length }) : tr('Manager')}</p></div>
@@ -87,6 +90,7 @@ export default function Chat() {
             <div key={i} className={`msg ${x.who}`}>
               {who && <b className="msg-who" style={{ color: who.color }}>{who.name} <em>{who.title}</em></b>}
               <Said text={x.text} />
+              <SentFiles files={x.files} />
               {t && [t.pr, ...(t.more ?? []), t.ask].filter(Boolean).map((p) => <Pr key={`${p.repo}#${p.number}`} t={t} p={p} busy={busy} act={(what, body) => doing(() => api(`/${t.id}/${what}`, body))} />)}
               <time>{when(x.at)}</time>
             </div>
@@ -97,10 +101,12 @@ export default function Chat() {
       </div>
 
       {error && <p className="task-error" role="alert">{error}</p>}
+      <Added files={files} />
       <form className="chat-box" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <textarea ref={box} rows={1} dir="auto" value={text} placeholder={tr('Write to {name}…', { name })} aria-label={tr('Write to {name}…', { name })} onChange={(e) => setText(e.target.value)}
+        <AttachButton files={files} disabled={busy} />
+        <textarea ref={box} rows={1} dir="auto" value={text} placeholder={tr('Write to {name}…', { name })} aria-label={tr('Write to {name}…', { name })} onPaste={files.onPaste} onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); } }} />
-        <button disabled={busy || !text.trim()} aria-label={tr('Send')}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20V5M5 12l7-7 7 7" /></svg></button>
+        <button disabled={!ready} aria-label={tr('Send')}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20V5M5 12l7-7 7 7" /></svg></button>
       </form>
       {chat?.usage && <p className="chat-spent" title={tr('What this conversation used, without the team\'s work: an estimate at list prices')}>{spentLine(chat.usage)}</p>}
     </aside>

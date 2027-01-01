@@ -323,6 +323,14 @@ The same server may also keep an open conversation with the manager. With `/hq/c
 | `POST /hq/chat/new` | starts over |
 | `GET /hq/tasks?agents=a,b` | the tasks of several people; `about: [{ id, name, hint }]` in the answer offers what a task can be about, sent back as `about` |
 
+**Files and pictures.** When the answers of `GET /hq/tasks`, `/hq/tasks/<id>` and `/hq/chat` also say `files: { most, atOnce }` (bytes in one file, files in one message), every message box gets a paperclip, and takes pasted and dropped files:
+
+| Request | Answer |
+| --- | --- |
+| `POST /hq/files?name=<name>` with the file as the body | `{ file: { id, name, type, size } }` |
+| `GET /hq/files/<id>` | the file. Show only plain pictures in the browser and give the rest as a download: a page or an SVG would run on the office's own address |
+| `files: [<id>]` in `POST /hq/tasks`, `/hq/tasks/<id>/reply` and `/hq/chat` | adds them to the message; `text` may then be empty. The turn comes back with `files: [{ id, name, type, size }]` |
+
 **The task board.** With `/hq/board` there, the bar gets a **Task board** button that counts what runs, what waits for you and what was done today, and a department's card shows its numbers, each person's progress and its tasks as rows. A row has one button: **Approve** for a plain change, **Review** for one marked `careful`. Progress is shown in percent only when the worker keeps a list of steps.
 
 | Request | Answer |
