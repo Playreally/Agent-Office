@@ -598,3 +598,8 @@ button.form-remove { color: var(--muted); }
   .fld textarea.mono { font-size: 13px; }
   .form-remove { margin-left: 0; }
 }
+/* a task never grows wider than the card: long titles are cut, buttons wrap */
+.tasks, .task-body { grid-template-columns: minmax(0, 1fr); }
+.task { min-width: 0; }
+.task-pr .card-row { flex-wrap: wrap; gap: 8px; }
+.task-pr .card-btn { white-space: normal; text-align: start; }
