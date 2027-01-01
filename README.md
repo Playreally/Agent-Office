@@ -356,6 +356,8 @@ The same server may also keep an open conversation with the manager. With `/hq/c
 | `plan: 'new'` or `plan: <row id>` in `POST /hq/tasks` | a task that is about a new row, or about that one; it comes back with the task |
 | `proposals: [{ id, what: 'add' or 'change' or 'remove', was, becomes, stale }]` in a task, in the chat and on the board | `was` and `becomes` are rows `{ id, agent, text, days, time, on }`, or null. `stale`: the row is not what it was when this was proposed |
 | `POST /hq/tasks/<id>/confirm` `{ proposal: <id> }` | saves exactly that proposal; 409 when it is stale or a newer one took its place. `dismiss` drops it |
+| `mails: [{ id, from, reply, to, cc, bcc, subject, body, signature, about, state, error, question }]` in a task, in the chat and on the board | mail a worker wrote in your name. `state`: `waiting`, `asking` (the mail server's own `question: { message, title, options: [{ id, label }] }`), `sending`, or `unsure` (it may have gone out) |
+| `POST /hq/tasks/<id>/send` `{ mail: <id>, choice }` | sends exactly that mail; `choice` answers the question. `discard` drops it |
 
 **Outside tools.** With `/hq/connections` there, a department's card shows its tools and connects more over MCP (sign in, a token, or open). The server keeps the tokens and never sends one back.
 

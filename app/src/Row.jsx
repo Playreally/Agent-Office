@@ -4,6 +4,7 @@ import { useOffice } from './store.js';
 import { deptOf } from './depts.js';
 import { ask, api, Task } from './Tasks.jsx';
 import { useBoard, LIVE, placeOf, openPrs, prsOf, percent, endOf, span } from './work.js';
+import Mails from './Mail.jsx';
 import { tr, dirOf } from './text.js';
 
 export const hueOf = (name) => { let h = 0; for (const c of name ?? '') h = (h * 31 + c.charCodeAt(0)) % 997; return [265, 205, 155, 25, 325, 48, 185][h % 7]; };
@@ -29,6 +30,7 @@ function RowButton({ t, open, say }) {
     try { await api(`/${t.id}/${what}`, body ?? {}); } catch (x) { say(x.message); }
     await load(); setBusy(false);
   };
+  if (t.mails?.length && !openPrs(t).length && !t.proposals?.length) return null; // its button is on the mail, under the row
   const prs = openPrs(t); const p = prs.length === 1 ? prs[0] : null;
   if (p?.approved) return <button type="button" className="card-btn" disabled={busy} onClick={(e) => act(e, 'unapprove', { number: p.number, repo: p.repo })}>{tr('Undo')}</button>;
   if (placeOf(t) !== 'waiting') return null;
@@ -42,6 +44,7 @@ function lineOf(t, name) {
   if (t.state === 'running') return [name, t.now || tr('starting…'), span(now - t.since)].join(' · ');
   if (p?.approved) return tr('Approved · {ci}', { ci: p.checks === 'passed' ? tr('merging') : tr('merges by itself when CI passes') });
   if (placeOf(t) === 'waiting') {
+    if (t.mails?.length) return [name, t.mails.length === 1 ? tr('a mail to {who} waits for your Send', { who: t.mails[0].to.join(', ') }) : tr('{n} mails wait for your Send', { n: t.mails.length })].join(' · ');
     if (!p && t.proposals?.length) return [name, tr('proposes a change to the schedule')].join(' · ');
     if (!p) return [name, t.state === 'failed' ? tr('did not finish') : tr('interrupted')].join(' · ');
     return [name, `PR #${p.number}`, p.conflict ? tr('conflicts with main') : p.checks === 'failed' && !p.draft ? tr('CI failed') : p.touches?.some((x) => x !== 'a PUBLIC repository') ? tr('touches {what}', { what: p.touches.join(', ') }) : tr('needs your approval')].join(' · ');
@@ -57,12 +60,12 @@ export function Row({ t, showDept = true }) {
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const read = useCallback(async () => { try { const { task } = await ask(`/hq/tasks/${t.id}`); if (alive.current) setFull(task); } catch (e) { if (alive.current) setError(e.message); } }, [t.id]);
   // while it is open it follows the task: read again whenever the board says that something changed
-  const mark = `${t.updated}|${t.state}|${t.unread}|${t.now}|${prsOf(t).map((p) => `${p.sha}${p.state}${p.checks}${p.draft}${p.approved}`).join()}|${(t.proposals ?? []).map((p) => `${p.id}${p.stale}`).join()}`;
+  const mark = `${t.updated}|${t.state}|${t.unread}|${t.now}|${prsOf(t).map((p) => `${p.sha}${p.state}${p.checks}${p.draft}${p.approved}`).join()}|${(t.proposals ?? []).map((p) => `${p.id}${p.stale}`).join()}|${(t.mails ?? []).map((m) => `${m.id}${m.state}${m.error}`).join()}`;
   useEffect(() => { if (open) read(); }, [open, mark, read]);
   const place = placeOf(t); const pc = percent(t);
   const name = agents[t.agent]?.name ?? t.agent;
   const who = t.agent === 'manager' ? { id: 'manager' } : team.find((r) => r.id === t.agent);
-  const bad = place === 'waiting' && !openPrs(t).length && !t.proposals?.length;
+  const bad = place === 'waiting' && !openPrs(t).length && !t.proposals?.length && !t.mails?.length;
   return (
     <li className={`row ${place} ${open ? 'open' : ''}`}>
       <div className="row-top" onClick={() => setOpen(!open)}>
@@ -75,6 +78,7 @@ export function Row({ t, showDept = true }) {
         <RowButton t={t} open={() => setOpen(true)} say={setError} />
       </div>
       {error && <p className="task-error" role="alert">{error}</p>}
+      {!open && place === 'waiting' && t.mails?.length > 0 && <div className="row-mails"><Mails t={t} /></div>}
       {open && (full ? (
         <div className="row-full">
           <Task t={full} first bare reload={() => { read(); useBoard.getState().load(); }} />

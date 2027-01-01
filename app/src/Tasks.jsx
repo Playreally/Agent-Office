@@ -5,6 +5,7 @@ import { tr, LOCALE, dirOf } from './text.js';
 import { spentLine } from './spent.js';
 import { LIVE } from './work-rules.js';
 import Proposals from './Proposal.jsx';
+import Mails from './Mail.jsx';
 import { useAttach, AttachButton, Added, SentFiles } from './Files.jsx';
 import { ask, api } from './ask.js';
 import { useBoard, markRead } from './work.js';
@@ -134,6 +135,7 @@ export function Task({ t, who, first, bare, reload }) {
           {live && <p className="task-now"><span className="sv-dot" />{t.state === 'queued' ? tr('Waiting for a free place') : t.now || tr('Starting…')}</p>}
           {[t.pr, ...(t.more ?? []), t.ask].filter(Boolean).map((p) => <Pr key={`${p.repo}#${p.number}`} t={t} p={p} act={act} busy={busy} />)}
           <Proposals t={t} reload={reload} />
+          <Mails t={t} reload={reload} />
           {t.usage && <p className="card-hint task-usage" title={tr('What this task used so far: an estimate at list prices')}>{spentLine(t.usage)}</p>}
           {error && <p className="task-error" role="alert">{error}</p>}
           {live ? <button type="button" className="card-btn" disabled={busy} onClick={() => act('stop')}>{tr('Stop')}</button>

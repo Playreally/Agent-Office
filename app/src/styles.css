@@ -799,3 +799,9 @@ button.stat { cursor: pointer; } button.stat:hover { background: var(--card-hove
   .answers-bar .sound { margin-inline-start: 0; } .answer .pick button { min-height: 38px; }
   .desk-mark { min-width: 36px; height: 34px; margin-top: -38px; font-size: 16px; } .chat-news { padding: 11px 16px; }
 }
+
+/* ---------- a mail that waits for your click (Mail.jsx) ---------- */
+.prop.mail dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; } .prop.mail dl > div { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; align-items: baseline; } .prop.mail dt { margin: 0; }
+.mail-body { margin: 10px 0; padding: 11px 13px; border-radius: 10px; background: rgba(0, 0, 0, 0.28); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; max-height: 340px; overflow-y: auto; text-align: start; }
+.mail-ask { margin: 10px 0; padding: 10px 13px; border-radius: 10px; border: 1px solid rgba(110, 160, 255, 0.4); background: rgba(110, 160, 255, 0.08); } .mail-msg { margin: 0 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.row-mails { padding: 0 12px 12px; cursor: default; } .chat-list > .prop.mail { flex: none; }
