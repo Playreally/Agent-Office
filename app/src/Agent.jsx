@@ -7,9 +7,11 @@ import { SEV, visibleSev, rank, maxSev } from './severity.js';
 
 const SPEED = 2.6; // cells per second
 import { STATE_LABEL } from './text.js';
+import { useBoard } from './work.js';
 
 export default function Agent({ id }) {
   const a = useOffice((s) => s.agents[id]);
+  const answered = useBoard((s) => s.tasks.some((t) => t.unread === true && t.agent === id));
   const selected = useOffice((s) => s.selected === id);
   const select = useOffice((s) => s.select);
   const codexSeen = useOffice((s) => s.codexSeen);
@@ -135,6 +137,7 @@ export default function Agent({ id }) {
             {a.title && <span className="tag-role">{a.title}</span>}
             {codexSeen && a.source && <span className={`tag-src ${a.source}`}>{a.source === 'codex' ? 'CODEX' : 'CLAUDE'}</span>}
             <span className="tag-state">· {STATE_LABEL(a.state)}</span>
+            {answered && <span>💬</span>}
             {a.errors > 0 && <span className="tag-err">{a.errors}</span>}
           </div>
         </div>

@@ -57,7 +57,7 @@ export function Row({ t, showDept = true }) {
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const read = useCallback(async () => { try { const { task } = await ask(`/hq/tasks/${t.id}`); if (alive.current) setFull(task); } catch (e) { if (alive.current) setError(e.message); } }, [t.id]);
   // while it is open it follows the task: read again whenever the board says that something changed
-  const mark = `${t.updated}|${t.state}|${t.now}|${prsOf(t).map((p) => `${p.sha}${p.state}${p.checks}${p.draft}${p.approved}`).join()}|${(t.proposals ?? []).map((p) => `${p.id}${p.stale}`).join()}`;
+  const mark = `${t.updated}|${t.state}|${t.unread}|${t.now}|${prsOf(t).map((p) => `${p.sha}${p.state}${p.checks}${p.draft}${p.approved}`).join()}|${(t.proposals ?? []).map((p) => `${p.id}${p.stale}`).join()}`;
   useEffect(() => { if (open) read(); }, [open, mark, read]);
   const place = placeOf(t); const pc = percent(t);
   const name = agents[t.agent]?.name ?? t.agent;
@@ -66,7 +66,7 @@ export function Row({ t, showDept = true }) {
   return (
     <li className={`row ${place} ${open ? 'open' : ''}`}>
       <div className="row-top" onClick={() => setOpen(!open)}>
-        <span className={`row-mark ${place} ${bad ? 'bad' : ''}`} aria-hidden="true">{place === 'running' ? <i className="spin" /> : place === 'waiting' ? '!' : t.state === 'stopped' ? '–' : '✓'}</span>
+        <span className={`row-mark ${place} ${bad ? 'bad' : ''} ${t.unread ? 'unread' : ''}`} aria-hidden="true">{place === 'running' ? <i className="spin" /> : place === 'waiting' ? '!' : t.unread ? '💬' : t.state === 'stopped' ? '–' : '✓'}</span>
         <button type="button" className="row-text" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>
           <b dir={dirOf(t.title)}>{t.title}</b>
           <span>{showDept && <DeptTag name={who && deptOf(who)} />}{t.aboutName && <i className="task-about">{t.aboutName}</i>}{t.scheduled && <i className="task-about">{tr('Scheduled')}</i>}<em>{lineOf(t, name)}</em></span>

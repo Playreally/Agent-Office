@@ -56,6 +56,7 @@ const calmTimers = {};
 const initialTeam = normTeam(DEFAULT_TEAM);
 const initialLayout = buildLayout(initialTeam);
 
+const ANSWER_LS = 'agent-office-answer-sound';
 // Which view the page opens in: ?mode=live or ?mode=sim in the address, else the one chosen here last time,
 // else Simulation. So an office that is watched every day opens straight into Live.
 const MODE_LS = 'agent-office-mode';
@@ -87,6 +88,7 @@ export const useOffice = create((set, get) => ({
   services: {},
   project: '',
   muted: false,
+  answerSound: (() => { try { return localStorage.getItem(ANSWER_LS) !== '0'; } catch { return true; } })(), // a soft sound for a new answer, on this device
   themeMode: 'auto',
   timeOffsetH: 0,
   sky: computeSky(30, 20),
@@ -129,9 +131,11 @@ export const useOffice = create((set, get) => ({
   setThemeMode: (themeMode) => set({ themeMode, timeOffsetH: 0 }),
   setTimeOffset: (timeOffsetH) => set({ timeOffsetH }),
   toggleMute: () => set({ muted: !get().muted }),
+  setAnswerSound: (answerSound) => { try { localStorage.setItem(ANSWER_LS, answerSound ? '1' : '0'); } catch { /* private window */ } set({ answerSound }); },
   select: (id) => set({ selected: get().selected === id ? null : id }),
   // where the manager has an open chat beside the office, a click on him goes there
   chatOpen: false, chatCall: 0,
+  chatNews: false, // a report of the team came into that chat and was not on the screen yet
   openProfile: (id) => (id === 'manager' && get().chatOpen ? set({ dept: null, chatCall: get().chatCall + 1 }) : set({ profile: get().agents[id] ? id : null, dept: null })),
   openDept: (dept) => (dept === 'Management' && get().chatOpen ? set({ chatCall: get().chatCall + 1 }) : set({ dept, deptTool: null, profile: null })),
   closeProfile: () => set({ profile: null }),

@@ -5,21 +5,14 @@ import { tr, LOCALE, dirOf } from './text.js';
 import { spentLine } from './spent.js';
 import { LIVE } from './work-rules.js';
 import Proposals from './Proposal.jsx';
-import { useAttach, AttachButton, Added, SentFiles, learnLimits } from './Files.jsx';
+import { useAttach, AttachButton, Added, SentFiles } from './Files.jsx';
+import { ask, api } from './ask.js';
+import { useBoard, markRead } from './work.js';
 
 export { LIVE };
 const STATE = { queued: 'waiting', running: 'working', done: 'done', failed: 'did not finish', stopped: 'stopped', interrupted: 'interrupted' };
 
-export const api = (path, body) => ask(`/hq/tasks${path}`, body);
-export async function ask(url, body) {
-  const r = await fetch(url, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
-  if (r.status === 401) { location.assign('/hq/login'); throw new Error(tr('Sign in again.')); }
-  if (!String(r.headers.get('content-type')).includes('application/json')) throw Object.assign(new Error(tr('No answer from the server.')), { none: r.ok || r.status === 404 });
-  const j = await r.json();
-  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
-  learnLimits(j.files);
-  return j;
-}
+export { ask, api };
 
 // The tasks of one agent, or of several ("a,b,c") -> { on: null (not known yet) | true | false, tasks, reload }
 export function useTasks(agent) {
@@ -75,6 +68,17 @@ export function Answer({ text }) {
 
 export const when = (t) => new Date(t).toLocaleString(LOCALE, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 
+// one message of a task; `quote` is the answer a task was made from
+export function Turn({ x }) {
+  return (
+    <div className={`turn ${x.who}`}>
+      <time>{when(x.at)}</time><Answer text={x.text} />
+      {x.quote && <details className="quote"><summary><span>{tr('With an answer:')}</span> <bdi dir={dirOf(x.quote.title)}>{x.quote.title}</bdi></summary><Answer text={x.quote.text} /></details>}
+      <SentFiles files={x.files} />
+    </div>
+  );
+}
+
 export function Pr({ t, p, act, busy }) {
   const [sure, setSure] = useState('');
   useEffect(() => setSure(''), [t.updated]); // new work: the question is asked again
@@ -111,6 +115,12 @@ export function Task({ t, who, first, bare, reload }) {
     setBusy(true); setError('');
     try { await api(`/${t.id}/${what}`, body); if (what === 'reply') { setText(''); files.clear(); } } catch (e) { setError(e.message); }
     setBusy(false); reload();
+    if (t.unread) useBoard.getState().load(); // a reply reads it: the counter follows at once
+  };
+  const read = async () => {
+    setBusy(true); setError('');
+    try { await markRead([{ id: t.id, at: t.turns.findLast((x) => x.who === 'agent')?.at }]); } catch (e) { setError(e.message); }
+    setBusy(false); reload();
   };
   return (
     <Box className={bare ? 'task bare' : 'task'}>
@@ -119,7 +129,8 @@ export function Task({ t, who, first, bare, reload }) {
       </button>}
       {open && (
         <div className="task-body">
-          {t.turns.map((x, i) => <div key={i} className={`turn ${x.who}`}><time>{when(x.at)}</time><Answer text={x.text} /><SentFiles files={x.files} /></div>)}
+          {t.turns.map((x, i) => <Turn key={i} x={x} />)}
+          {t.unread && <button type="button" className="card-btn read" disabled={busy} onClick={read}>✓ {tr('Mark as read')}</button>}
           {live && <p className="task-now"><span className="sv-dot" />{t.state === 'queued' ? tr('Waiting for a free place') : t.now || tr('Starting…')}</p>}
           {[t.pr, ...(t.more ?? []), t.ask].filter(Boolean).map((p) => <Pr key={`${p.repo}#${p.number}`} t={t} p={p} act={act} busy={busy} />)}
           <Proposals t={t} reload={reload} />
@@ -141,34 +152,37 @@ export function Task({ t, who, first, bare, reload }) {
 }
 
 // `people`: the card of a department, where you choose whom you write to. `about`: what a task can be about, when the
-// server works on more than one thing; the first is the usual one.
-export function GiveTask({ agent: only, name: onlyName, people, about = [], tasks, error: offline, reload }) {
-  const [to, setTo] = useState(people?.[0]?.id);
+// server works on more than one thing; the first is the usual one. `choose`: nobody is chosen for you. `extra`: goes
+// along with the task. `onGiven(name)`, `onDraft(whether something is written)`: for whoever shows this form.
+export function GiveTask({ agent: only, name: onlyName, people, about = [], tasks, error: offline, reload, title, choose, extra, onGiven, onDraft }) {
+  const [to, setTo] = useState(choose ? null : people?.[0]?.id);
   const [on, setOn] = useState('');
-  const agent = people ? (people.some((a) => a.id === to) ? to : people[0]?.id) : only;
+  const agent = people ? (people.some((a) => a.id === to) ? to : choose ? null : people[0]?.id) : only;
   const name = people ? people.find((a) => a.id === agent)?.name : onlyName;
   const topic = on || about[0]?.id;
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const files = useAttach();
-  const ready = (text.trim() || files.some) && !files.busy && !busy;
+  const ready = agent && (text.trim() || files.some) && !files.busy && !busy;
+  const draft = !!text.trim() || files.some;
+  useEffect(() => { onDraft?.(draft); }, [draft]);
   const give = async () => {
     setBusy(true); setError('');
-    try { await api('', { agent, text, ...files.body, ...(about.length > 1 ? { about: topic } : {}) }); setText(''); files.clear(); } catch (e) { setError(e.message); }
+    try { await api('', { agent, text, ...files.body, ...(about.length > 1 ? { about: topic } : {}), ...extra }); setText(''); files.clear(); onGiven?.(name); } catch (e) { setError(e.message); }
     setBusy(false); reload();
   };
   return (
     <>
-      <h3>{people ? tr('Talk to them') : tr('Give a task')}</h3>
+      <h3>{title ?? (people ? tr('Talk to them') : tr('Give a task'))}</h3>
       {(people?.length > 1 || about.length > 1) && (
         <div className="give-row">
-          {people?.length > 1 && <div className="pick" role="group" aria-label={tr('To')}>{people.map((a) => <button key={a.id} type="button" className={agent === a.id ? 'on' : ''} aria-pressed={agent === a.id} onClick={() => setTo(a.id)}>{a.name}</button>)}</div>}
+          {people?.length > 1 && <div className="pick" role="group" aria-label={tr('To')}>{people.map((a) => <button key={a.id} type="button" className={agent === a.id ? 'on' : ''} aria-pressed={agent === a.id} onClick={() => setTo(a.id)}>{a.name}{choose && a.title && a.title !== a.name && <small>{a.title}</small>}</button>)}</div>}
           {about.length > 1 && <div className="pick about" role="group" aria-label={tr('About')}><span>{tr('About')}</span>{about.map((x) => <button key={x.id} type="button" className={topic === x.id ? 'on' : ''} aria-pressed={topic === x.id} title={x.hint} onClick={() => setOn(x.id)}>{x.name}</button>)}</div>}
         </div>
       )}
       <div className="give-box" {...files.drop}>
-      <textarea className="card-task" rows={3} dir="auto" value={text} placeholder={tr('What should {name} do?', { name })} aria-label={tr('Give a task')}
+      <textarea className="card-task" rows={3} dir="auto" value={text} placeholder={name ? tr('What should {name} do?', { name }) : tr('Choose who, and write what to do')} aria-label={tr('Give a task')}
         onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && ready) give(); }} onPaste={files.onPaste} />
       <Added files={files} />
       <div className="card-row">

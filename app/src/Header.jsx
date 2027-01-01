@@ -1,7 +1,8 @@
 // The bar over the office: everything that is managed from here. Shown only when the server keeps the office's
 // settings (manage.js); each entry opens a sheet (Manage.jsx).
 import { useEffect } from 'react';
-import { useBoard, numbers } from './work.js';
+import { useBoard, numbers, unreadOf, titleOf } from './work.js';
+import { allowSound } from './sound.js';
 import { useManage } from './manage.js';
 import { useOffice } from './store.js';
 import { useCounts } from './Screen.jsx';
@@ -12,6 +13,8 @@ const MENU = [
   ['team', tr('Team')], ['skills', tr('Skills')], ['rules', tr('Rules')], ['schedule', tr('Schedule')],
   ['usage', tr('Usage')], ['office', tr('Office')], ['system', tr('System')],
 ];
+
+const TITLE = typeof document === 'undefined' ? '' : document.title;
 
 export const signOut = () => fetch('/hq/logout', { method: 'POST' }).catch(() => {}).finally(() => location.assign('/hq/login'));
 
@@ -26,6 +29,14 @@ export default function Header() {
   const c = useCounts();
   const board = useBoard();
   useEffect(() => { if (on) useBoard.getState().load(); return () => useBoard.getState().stop(); }, [on]);
+  const unread = on ? unreadOf(board.tasks).length : 0;
+  useEffect(() => { document.title = titleOf(TITLE, unread); return () => { document.title = TITLE; }; }, [unread]);
+  useEffect(() => {
+    if (!on) return undefined;
+    const touch = () => { if (useOffice.getState().answerSound) allowSound(); };
+    for (const k of ['pointerup', 'click', 'keydown']) window.addEventListener(k, touch);
+    return () => { for (const k of ['pointerup', 'click', 'keydown']) window.removeEventListener(k, touch); };
+  }, [on]);
   const bad = c.critical + c.major;
   if (!on || !config) return null;
   const n = { team: config.team.length + 1, skills: config.skills.length, schedule: config.schedule && onOf(config.schedule.rows).short };
@@ -40,6 +51,11 @@ export default function Header() {
           <span className="hb run" title={tr('Running')}><i />{now.running.length}</span>
           <span className={`hb wait ${now.waiting.length ? 'some' : ''}`} title={tr('Waiting for you')}><i />{now.waiting.length}</span>
           <span className="hb done" title={tr('Done today')}><i />{now.today}</span>
+        </button>
+      )}
+      {board.reads && (
+        <button type="button" className={`hdr-unread ${unread ? 'some' : ''} ${sheet === 'answers' ? 'on' : ''}`} aria-haspopup="dialog" title={tr('Unread answers')} aria-label={tr('Unread answers: {n}', { n: unread })} onClick={() => open('answers')}>
+          <span aria-hidden="true">💬</span><b>{unread}</b>
         </button>
       )}
       <nav className="hdr-menu" aria-label={tr('Manage the office')}>
