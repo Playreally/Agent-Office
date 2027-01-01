@@ -7,6 +7,7 @@ import { useManage } from './manage.js';
 import { ask, api, Answer, Pr, Task, when, LIVE } from './Tasks.jsx';
 import { useAttach, AttachButton, Added, SentFiles } from './Files.jsx';
 import Proposals from './Proposal.jsx';
+import Mails from './Mail.jsx';
 import Icon from './Icon.jsx';
 import { spentLine } from './spent.js';
 import { tr } from './text.js';
@@ -54,7 +55,7 @@ export default function Chat() {
   useEffect(() => { try { localStorage.setItem(DRAFT, text); } catch { /* private window */ } }, [text]);
   // new lines are shown, unless someone scrolled up to read
   const { chat, tasks = [] } = d ?? {};
-  const mark = `${chat?.id}|${chat?.turns.length}|${chat?.state}|${chat?.proposals?.map((p) => p.id).join()}`;
+  const mark = `${chat?.id}|${chat?.turns.length}|${chat?.state}|${chat?.proposals?.map((p) => p.id).join()}|${chat?.mails?.map((m) => `${m.id}${m.state}`).join()}`;
   useLayoutEffect(() => { if (stick.current && list.current) list.current.scrollTop = list.current.scrollHeight; }, [mark]);
   // An answer or a report is news until it was really on the screen: the chat open, the page in front, no card or sheet
   // over it, and the list at its end. The server keeps it, so the phone and the computer agree.
@@ -130,7 +131,7 @@ export default function Chat() {
           );
         })}
         {chat && [chat.pr, ...(chat.more ?? []), chat.ask].filter(Boolean).map((p) => <Pr key={`${p.repo}#${p.number}`} t={chat} p={p} busy={busy} act={(what, body) => doing(() => api(`/${chat.id}/${what}`, body))} />)}
-        {chat && <Proposals t={chat} reload={load} />}
+        {chat && <><Proposals t={chat} reload={load} /><Mails t={chat} reload={load} /></>}
         {live && <p className="chat-now"><span className="dots"><i /><i /><i /></span><span>{chat.now || tr('Thinking…')}</span><button type="button" className="link" disabled={busy} onClick={() => doing(() => api(`/${chat.id}/stop`, {}))}>{tr('Stop')}</button></p>}
       </div>
 
