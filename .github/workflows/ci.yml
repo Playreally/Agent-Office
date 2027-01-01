@@ -15,6 +15,8 @@ jobs:
         run: node --test plugin/office/origin.test.mjs plugin/office/team.test.mjs plugin/office/actions.test.mjs
       - name: People's names
         run: node --test test/crew.test.mjs
+      - name: A picture office, its plan and what the page may read of it
+        run: node --test test/scene-plan.test.mjs plugin/office/scene.test.mjs
       - run: npm ci
         working-directory: app
       - run: npm run build
@@ -29,4 +31,6 @@ jobs:
           # a page of another website gets nothing
           test "$(curl -s -m 3 -o /dev/null -w '%{http_code}' -H 'Origin: https://example.org' http://127.0.0.1:4777/events)" = 403
           test "$(curl -s -m 3 -o /dev/null -w '%{http_code}' -H 'Host: example.org:4777' http://127.0.0.1:4777/health)" = 403
+          # no picture office in this project: nothing under /scene/
+          test "$(curl -s -m 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:4777/scene/scene.json)" = 404
           node plugin/office/ctl.mjs stop

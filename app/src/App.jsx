@@ -1,8 +1,4 @@
-import { useEffect, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { OrbitControls, SoftShadows } from '@react-three/drei';
-import Office from './Office.jsx';
-import Agent from './Agent.jsx';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useOffice } from './store.js';
 import { SEV, SEV_LOWER, LEVELS, rank, visibleSev, atLeast, maxSev } from './severity.js';
 import { tr, LOCALE, STATE_LABEL, SERVICE_LABEL } from './text.js';
@@ -10,9 +6,12 @@ import { startSim, stopSim } from './sim.js';
 import { startLive, stopLive, handleEvent, resolveServer } from './live.js';
 import { startSun } from './sun.js';
 import { useTasks, GiveTask } from './Tasks.jsx';
-import { BossController, BossHud } from './Boss.jsx';
 import { replayUrl, startReplay, stopReplay } from './replay.js';
-import { SkyBackdrop, StudioLight, Effects, CinemaCamera } from './Look.jsx';
+import SceneStage from './scene/Stage.jsx';
+import { openScene } from './scene/open.js';
+
+// The drawn 3D office is loaded only when it is the one shown.
+const Scene3D = lazy(() => import('./Scene3D.jsx'));
 
 const CONN = {
   off: [tr('Not connected'), '#8f9bb3'],
@@ -239,6 +238,7 @@ function PremiumLink() {
 
 function Panel() {
   const { mode, conn, agents, selected, feed, setMode, select, openProfile, muted, toggleMute, clearErrors, replayInfo } = useOffice();
+  const picture = useOffice((s) => s.scene); // the project's own picture office: it has no camera, sun or boss
   const isReplay = !!replayInfo;
   const list = Object.values(agents);
   const sel = selected && agents[selected];
@@ -251,7 +251,7 @@ function Panel() {
       <div className="brand">
         <div className="brand-row">
           <div>
-            <h1>{tr('Agent Office')}</h1>
+            <h1>{picture?.title || tr('Agent Office')}</h1>
             <p className="sub">{tr('{n} working · {m} total', { n: working, m: list.length })}</p>
             <Counts />
           </div>
@@ -278,10 +278,10 @@ function Panel() {
           </div>
         )}
         {!isReplay && <ProjectActions />}
-        <PremiumLink />
-        <BossRow />
+        {!picture && <PremiumLink />}
+        {!picture && <BossRow />}
         <ErrorSettings />
-        <SunRow />
+        {!picture && <SunRow />}
       </div>
 
       <div className="scroll">
@@ -416,6 +416,7 @@ function AgentCard() {
   const services = useOffice((s) => s.services);
   const settings = useOffice((s) => s.settings);
   const selected = useOffice((s) => s.selected);
+  const picture = useOffice((s) => !!s.scene);
   const { closeProfile, select, clearErrors } = useOffice();
   const [task, setTask] = useState('');
   const [copied, setCopied] = useState('');
@@ -510,8 +511,8 @@ function AgentCard() {
         </>}
 
         <div className="card-actions">
-          <button type="button" className="card-btn" onClick={() => { if (selected !== id) select(id); closeProfile(); }}>{tr('Follow with the camera')}</button>
-          {selected === id && <button type="button" className="card-btn" onClick={() => select(id)}>{tr('Stop following')}</button>}
+          {!picture && <button type="button" className="card-btn" onClick={() => { if (selected !== id) select(id); closeProfile(); }}>{tr('Follow with the camera')}</button>}
+          {!picture && selected === id && <button type="button" className="card-btn" onClick={() => select(id)}>{tr('Stop following')}</button>}
           {a.errors > 0 && <button type="button" className="card-btn" onClick={() => clearErrors(id)}>{tr('Clear alerts ({n})', { n: a.errors })}</button>}
           {links.map((l) => <a key={l.url} className="card-btn" href={l.url} target="_blank" rel="noopener noreferrer">{l.label} ↗</a>)}
         </div>
@@ -544,55 +545,32 @@ function AlertBanner() {
   );
 }
 
-function Lights() {
-  const sky = useOffice((s) => s.sky);
-  const W = useOffice((s) => s.layout.W);
-  const half = W / 2 + 4;
-  const [dx, dy, dz] = sky.sunDir;
-  return (
-    <>
-      <SoftShadows size={14} samples={12} focus={0.6} />
-      <fog attach="fog" args={[sky.horizon, 45 + W, 90 + W * 2]} />
-      <ambientLight intensity={sky.ambient * 0.6} color={sky.ambientColor} />
-      <hemisphereLight args={[sky.hemiTop, sky.hemiBottom, sky.hemiI]} />
-      <directionalLight
-        position={[dx * (half + 10), dy * (half + 10), dz * (half + 10)]}
-        intensity={sky.sunI}
-        color={sky.sunColor}
-        castShadow
-        shadow-mapSize={[4096, 4096]}
-        shadow-bias={-0.0003}
-        shadow-normalBias={0.02}
-        shadow-camera-left={-half}
-        shadow-camera-right={half}
-        shadow-camera-top={half}
-        shadow-camera-bottom={-half}
-        shadow-camera-far={half * 4}
-      />
-      {/* moonlight */}
-      <directionalLight position={[-12, 24, -10]} intensity={sky.moonI} color="#9fb6ff" />
-    </>
-  );
-}
-
 export default function App() {
   const mode = useOffice((s) => s.mode);
-  const ids = useOffice((s) => Object.keys(s.agents).join(','));
   const sky = useOffice((s) => s.sky);
+  const picture = useOffice((s) => !!s.scene);
+  // Which office to show is known once the server has said whether the project draws its own.
+  const [known, setKnown] = useState(() => !!replayUrl());
 
   useEffect(() => {
-    startSun();
-    if (replayUrl()) return;
+    if (replayUrl()) { startSun(); return; }
     // the team: from the project's config or .claude/agents (when the server is running)
     resolveServer().then((base) => fetch(`${base}/team`, { signal: AbortSignal.timeout(1500) }))
       .then((r) => r.json())
-      .then((j) => {
+      .then(async (j) => {
+        if (j.scene) await openScene(j.scene);
         if (Array.isArray(j.team) && j.team.length) useOffice.getState().setTeam(j.team, { replace: true });
         if (j.project) useOffice.setState({ project: j.project });
         if (j.severity) useOffice.getState().setServerSeverity(j.severity); // the defaults of .agent-office.json
         if (Array.isArray(j.actions)) useOffice.getState().setActions(j.actions);
       })
-      .catch(() => {});
+      // no server (the page was opened as plain files): a scene folder beside the page is shown, if there is one
+      .catch(() => openScene({ path: 'scene/' }, { quiet: true }))
+      .finally(() => {
+        // the sun (and the question where this computer is, which it needs) belongs to the drawn office only
+        if (!useOffice.getState().scene) startSun();
+        setKnown(true);
+      });
   }, []);
   const replay = replayUrl();
   useEffect(() => {
@@ -608,27 +586,10 @@ export default function App() {
   }, [mode, replay]);
 
   return (
-    <div className={`app ${sky.lamps > 0.5 ? 'night' : 'day'}`}>
-      <div className="stage" style={{ background: `linear-gradient(180deg, ${sky.top} 0%, ${sky.horizon} 70%)` }}>
-        <Canvas
-          shadows
-          dpr={[1, 2]}
-          gl={{ antialias: false, powerPreference: 'high-performance', stencil: false }}
-          camera={{ position: [9, 21, 25], fov: 34, near: 0.5, far: 400 }}
-          onPointerMissed={() => { const s = useOffice.getState(); if (s.selected) s.select(s.selected); }}
-        >
-          <SkyBackdrop />
-          <StudioLight />
-          <Lights />
-          <Office />
-          {ids.split(',').map((id) => <Agent key={id} id={id} />)}
-          <OrbitControls makeDefault target={[0, 0, 0.5]} maxPolarAngle={1.2} minDistance={8} maxDistance={45} enableDamping dampingFactor={0.08} />
-          <BossController />
-          <CinemaCamera />
-          <Effects />
-        </Canvas>
+    <div className={`app ${picture || sky.lamps > 0.5 ? 'night' : 'day'}`}>
+      <div className="stage" style={picture ? { background: '#0b1116' } : { background: `linear-gradient(180deg, ${sky.top} 0%, ${sky.horizon} 70%)` }}>
+        {picture ? <SceneStage /> : known ? <Suspense fallback={<div />}><Scene3D /></Suspense> : <div />}
         <AlertBanner />
-        <BossHud />
       </div>
       <Panel />
       <AgentCard />

@@ -124,7 +124,7 @@ export function startSim() {
       const d = L().desks[t.deskId];
       if (!d) continue;
       S().patch(id, { task: tr('Talking to {name}', { name: t.name }) });
-      await walk(id, [d.seat[0] + 1, d.seat[1] + 1], { state: 'talking' });
+      await walk(id, d.visit ?? [d.seat[0] + 1, d.seat[1] + 1], { state: 'talking' });
       if (!alive()) return;
       S().say(id, tr('{name}, how is it going?', { name: t.name }), 2500);
       await wait(2200);
