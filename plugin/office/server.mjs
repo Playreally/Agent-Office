@@ -4,6 +4,7 @@
 //  - GET  /events     the SSE stream to the browser
 //  - GET  /           the built 3D office (the ui/ folder)
 //  - GET  /premium/   the premium office (ui-premium/); /models/ are the models built on the user's own computer
+//  - GET  /scene/     the project's own picture office, when it has one (scene.mjs)
 //  - GET  /health     its state
 // It also watches Docker containers and log files.
 import http from 'node:http';
@@ -17,10 +18,12 @@ import { publicActions, runAction } from './actions.mjs';
 import { startDocker } from './watch-docker.mjs';
 import { startFiles } from './watch-files.mjs';
 import { computeTeam, signature } from './team.mjs';
+import { sceneDir, sceneInfo, sceneFile } from './scene.mjs';
 
 const project = process.env.AGENT_OFFICE_PROJECT || process.cwd();
 const config = loadConfig(project); // updated in place when the file changes
 let team = computeTeam(project, config);
+let scene = sceneInfo(project, config); // { path, stamp } when the project draws its own office
 const sev = makeClassifier(config); // error levels and repeats
 const clients = new Set();
 const services = new Map(); // id -> the latest Service event
@@ -38,7 +41,7 @@ let listening = { port: null, host: null, urls: [], tried: [] };
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.json': 'application/json', '.ico': 'image/x-icon', '.woff2': 'font/woff2',
-  '.jpg': 'image/jpeg', '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream',
+  '.jpg': 'image/jpeg', '.webp': 'image/webp', '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream',
 };
 // The endpoints that carry what the agents do. Only this computer's own pages may use them (origin.mjs).
 const DATA = new Set(['/event', '/events', '/team', '/health']);
@@ -55,6 +58,14 @@ function serveStatic(req, res) {
     const file = path.normalize(path.join(MODELS_DIR, url.slice('/models/'.length)));
     if (!file.startsWith(MODELS_DIR) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404).end(); return; }
     sendFile(res, file);
+    return;
+  }
+  // the project's own picture office: descriptions and pictures of its scene folder, nothing else
+  if (url.startsWith('/scene/')) {
+    const found = sceneFile(sceneDir(project, config), url.slice('/scene/'.length));
+    if (!found) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'content-type': found.type });
+    fs.createReadStream(found.file).pipe(res);
     return;
   }
   if (url === '/premium' || url.startsWith('/premium/')) {
@@ -118,14 +129,14 @@ function handler(req, res) {
 
   if (req.url === '/events') {
     res.writeHead(200, { ...CORS, 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
-    res.write(`data: ${JSON.stringify({ hook: 'Snapshot', services: [...services.values()], logs: recentLogs, project: path.basename(project), team, severity: settingsFrom(config), actions: publicActions(project, config) })}\n\n`);
+    res.write(`data: ${JSON.stringify({ hook: 'Snapshot', services: [...services.values()], logs: recentLogs, project: path.basename(project), team, severity: settingsFrom(config), actions: publicActions(project, config), scene })}\n\n`);
     clients.add(res);
     req.on('close', () => clients.delete(res));
     return;
   }
 
   if (req.url === '/team') {
-    res.writeHead(200, { ...CORS, 'content-type': 'application/json' }).end(JSON.stringify({ team, project: path.basename(project), severity: settingsFrom(config), actions: publicActions(project, config) }));
+    res.writeHead(200, { ...CORS, 'content-type': 'application/json' }).end(JSON.stringify({ team, project: path.basename(project), severity: settingsFrom(config), actions: publicActions(project, config), scene }));
     return;
   }
 
@@ -133,7 +144,7 @@ function handler(req, res) {
     res.writeHead(200, { ...CORS, 'content-type': 'application/json' }).end(JSON.stringify({
       name: 'agent-office', ok: true, pid: process.pid, project, clients: clients.size, docker: status.docker, logs: status.logs,
       config: config.file, services: services.size, port: listening.port, urls: listening.urls, tried: listening.tried,
-      premium: premiumReady(),
+      premium: premiumReady(), scene: !!scene,
     }));
     return;
   }
@@ -210,11 +221,16 @@ setInterval(() => { for (const c of clients) c.write(': ping\n\n'); }, 15_000);
 let sig = signature(project);
 setInterval(() => {
   const now = signature(project);
-  if (now === sig) return;
+  // a picture office that was changed (a new arrangement, another picture) is shown again by the open pages
+  const drawn = sceneInfo(project, config);
+  if (now === sig && drawn?.stamp === scene?.stamp) return;
   sig = now;
-  Object.assign(config, loadConfig(project));
+  const fresh = loadConfig(project);
+  if (!('scene' in fresh)) delete config.scene; // taken out of the file: back to the drawn office
+  Object.assign(config, fresh);
   sev.reload(config);
-  broadcast({ hook: 'Settings', severity: settingsFrom(config), actions: publicActions(project, config) });
+  scene = sceneInfo(project, config);
+  broadcast({ hook: 'Settings', severity: settingsFrom(config), actions: publicActions(project, config), scene });
   const next = computeTeam(project, config);
   if (JSON.stringify(next) !== JSON.stringify(team)) {
     team = next;

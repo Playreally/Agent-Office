@@ -264,9 +264,37 @@ The team comes from `team` in this file, otherwise from your project's `.claude/
 | `AGENT_OFFICE_AUTOSTART` | `1` | Set to `0` to stop the server starting with each session |
 | `AGENT_OFFICE_DEBUG` | — | Print every event the server receives |
 
+### A picture office
+
+A project can draw its office itself: one picture of a building, furniture cut into layers, and sheets of animated people. Name the folder in `.agent-office.json`:
+
+```json
+"scene": "office"
+```
+
+When that folder holds a `scene.json`, the page shows it in place of the drawn 3D building. Everything else stays: the team, the list, the cards, the events, errors, Simulation and Live. People sit at the desks the scene gives them, wait where it says the lounge is, walk along its routes, and are hidden by the furniture they walk behind. What a picture does not have is left out of the panel: boss mode, the camera, the sun and the premium office. The 3D engine is not loaded at all.
+
+The pictures and their description are the project's and stay in it: the server gives the page the descriptions and pictures of that folder (`.json`, `.webp`, `.png`, `.jpg`) from `/scene/` and nothing else that lies there. A change to any of them reaches an open page within two seconds.
+
+`scene.json` (`"format": "picture-office/1"`) names three more files of the folder and says who is where:
+
+| Key | What it is |
+|---|---|
+| `kit` | A JSON file listing the pictures: the building (`base`), the furniture `layers` and free `sprites` as rectangles inside one image each, the people (`actors`: a sheet per look, the animations as frame ranges, the size a person is drawn), the `seats` at the picture's own chairs, and the rooms (`zones`) |
+| `occluders` | Optional. A JSON file and a mask image: the outline of each piece of furniture and, column by column, where it stands on the floor. Someone whose feet are above that line is behind it |
+| `arrangement` | Optional. `{ "disabled": [layer ids], "items": [{ "sprite", "x", "y", "scale", "flip" }] }`: layers switched off and free props added, as a layout editor saves them |
+| `hidden` | Layers never drawn (a picture's own people, when the team takes their seats) |
+| `nav` | The walking routes: `nodes` (`id: [x, y, size]`, the size a person has there) and `edges` between them |
+| `places` | Where people are, by group: `manager`, `desks`, `spare` (a desk drawn with the person, for a team larger than the desks), `lounge`, `couch`, `coffee`, `meeting`. Each stands on a `node`; a `seat` (one of the kit's, or its own `at`, `size`, `clip`, `cover`) is drawn there in place of standing |
+| `assign`, `cast` | Which role has which desk, and which look and name: `{ "backend": { "actor": "folio", "name": "Emma" } }`. Roles not named take what is left |
+| `covers` | Walls and doors that are part of the building's picture: a polygon and its floor line, with `alpha` below 1 for glass |
+| `entrance`, `title` | The node new people come in at, and the name in the panel |
+
+Add `?plan=1` to the address to see the routes, the places and the floor lines drawn over the picture. The plan is built by `app/src/scene/plan.js` (`node --test test/scene-plan.test.mjs`), what the page may read by `plugin/office/scene.mjs` (`node --test plugin/office/scene.test.mjs`). [plaizcoins-hq](https://github.com/Playreally/plaizcoins-hq) has such an office.
+
 ### Location and the sky
 
-The office asks the browser for your location; if you decline it uses your IP's city ([ipapi.co](https://ipapi.co), [ipwho.is](https://ipwho.is)). Sunrise and sunset come from [sunrise-sunset.org](https://sunrise-sunset.org/api), and the sun's height is computed locally every 30 seconds. Pick **Day** or **Night** in the panel and no location is used at all. Nothing else leaves your machine.
+The drawn office asks the browser for your location; if you decline it uses your IP's city ([ipapi.co](https://ipapi.co), [ipwho.is](https://ipwho.is)). Sunrise and sunset come from [sunrise-sunset.org](https://sunrise-sunset.org/api), and the sun's height is computed locally every 30 seconds. Pick **Day** or **Night** in the panel and no location is used at all. Nothing else leaves your machine.
 
 ### Tasks from the card
 

@@ -57,5 +57,9 @@ export function crewFor(id) {
   return { pants: PANTS[(like ? h : h >> 4) % PANTS.length], shoes: '#f2f2f2', ...fromPool(key) };
 }
 
+// A picture office draws its own people, so it may name them too ("cast" in its scene.json: { role: { name } }).
+let cast = {};
+export function setCast(next) { cast = next || {}; }
+
 // "Emma" for people, the role stays on the room sign and in the tag.
-export const personName = (id) => crewFor(id).name;
+export const personName = (id) => cast[String(id).toLowerCase()]?.name || crewFor(id).name;

@@ -94,6 +94,28 @@ body { background: var(--bg); }
 .log .empty { color: var(--muted); display: block; }
 @keyframes slide { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
+/* ---------- the picture office (scene/Stage.jsx) ---------- */
+.pic { position: absolute; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
+.pic canvas { width: 100%; height: 100%; }
+.pic-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.pic-tag { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding-bottom: 2px; will-change: transform; }
+.pic-tag .tag .dot { width: 7px; height: 7px; }
+.pic-tag .tag.small { padding: 2px 8px 2px 6px; font-size: 11px; gap: 5px; background: rgba(17, 20, 27, 0.62); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22); }
+.pic-tags.tiny .tag.small { padding: 1px 6px 1px 5px; font-size: 9px; gap: 4px; }
+.pic-tags.tiny .tag .dot { width: 5px; height: 5px; }
+.pic-zoom { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 6px; z-index: 5; }
+.pic-zoom button {
+  min-width: 34px; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(17, 20, 27, 0.72); backdrop-filter: blur(8px); color: #eef1f6; font: 600 15px 'Inter', system-ui, sans-serif; cursor: pointer;
+}
+.pic-zoom button.wide { font-size: 12px; font-weight: 500; }
+.pic-zoom button:hover:not(:disabled) { background: rgba(40, 46, 58, 0.86); }
+.pic-zoom button:disabled { opacity: 0.4; cursor: default; }
+.pic-error {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 420px; text-align: center;
+  background: rgba(17, 20, 27, 0.88); border: 1px solid rgba(255, 138, 138, 0.5); border-radius: 12px; padding: 14px 18px; font-size: 0.85rem; color: #ffd2d2;
+}
+
 /* ---------- labels inside the 3D scene ---------- */
 .tag-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; transform: translateY(-50%); }
 .tag {

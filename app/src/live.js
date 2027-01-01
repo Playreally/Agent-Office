@@ -4,6 +4,7 @@ import { useOffice } from './store.js';
 import { fromLegacy, isLevel, severityOf } from './severity.js';
 import { tr } from './text.js';
 import { personName } from './crew.js';
+import { openScene } from './scene/open.js';
 
 // Opened from the office server itself: that address. Opened from the Vite dev server (5173) or from a file:
 // the server is looked for at 127.0.0.1 and localhost, ports 4777 to 4790.
@@ -92,11 +93,15 @@ export function handleEvent(e) {
     case 'Settings': {
       if (e.severity) s.setServerSeverity(e.severity);
       if (Array.isArray(e.actions)) s.setActions(e.actions);
+      // the project's picture office was changed (or added, or taken away) while this page is open
+      if (e.scene && e.scene.stamp !== (s.scene?.stamp ?? null)) openScene(e.scene);
+      else if (e.scene === null && s.scene) s.setScene(null);
       break;
     }
     case 'Snapshot': {
       if (e.severity) s.setServerSeverity(e.severity);
       if (e.project) useOffice.setState({ project: e.project });
+      if (e.scene && e.scene.stamp !== (s.scene?.stamp ?? null)) openScene(e.scene);
       if (Array.isArray(e.team)) s.setTeam(e.team, { replace: true });
       if (Array.isArray(e.actions)) s.setActions(e.actions);
       for (const sv of e.services || []) s.setService(sv);

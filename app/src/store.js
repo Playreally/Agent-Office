@@ -1,8 +1,9 @@
 import { create } from 'zustand';
-import { personName } from './crew.js';
+import { personName, setCast } from './crew.js';
 import { tr, LOCALE } from './text.js';
 import { buildLayout, kindOf, KIND_COLOR, prettyName } from './layout.js';
 import { findPath } from './pathfinding.js';
+import { buildSceneLayout } from './scene/plan.js';
 import { computeSky } from './sun.js';
 import { alarmSound } from './sound.js';
 import { rank, maxSev, bump, normalize, serviceSeverity, mergeSettings, loadLocalSettings, saveLocalSettings, atLeast, LEVELS } from './severity.js';
@@ -30,7 +31,7 @@ function makeAgent(def, L, index, inLounge) {
   const deskId = def.id === 'manager' ? 'manager' : (L.desks[def.id] ? def.id : null);
   const spots = L.lounge.spots;
   const start = def.spawn ?? (inLounge && def.id !== 'manager' ? spots[index % spots.length] : L.desks[deskId]?.seat ?? spots[0]);
-  positions[def.id] = { x: start[0], z: start[1], rot: Math.PI };
+  positions[def.id] = { x: start[0], z: start[1], rot: Math.PI, size: start[2] };
   return {
     id: def.id, name: personName(def.id), title: def.name, role: def.role ?? def.kind, color: def.color, kind: def.kind,
     deskId, index,
@@ -46,6 +47,9 @@ function agentsFor(team, L, inLounge) {
   const defs = [{ id: 'manager', name: 'Manager', kind: 'manager', color: '#e0a03a', role: tr('Main Claude') }, ...team];
   return Object.fromEntries(defs.map((d, i) => [d.id, makeAgent(d, L, i, inLounge)]));
 }
+
+// The office's plan: the project's own picture when it has one, else the drawn building.
+const planFor = (team, scene) => (scene ? buildSceneLayout(scene, team) : buildLayout(team));
 
 const stamp = () => new Date().toLocaleTimeString(LOCALE, { hour12: false });
 const calmTimers = {};
@@ -73,6 +77,8 @@ export const useOffice = create((set, get) => ({
   profile: null, // whose card is open (a click on someone in the list)
   actions: [], // the project's own buttons (.agent-office.json "actions"): [{ id, label, restarts }]
   team: initialTeam,
+  scene: null, // the project's picture office (scene/draw.js loadScene), when it has one
+  known: false, // whether it is known yet which office to show: the drawn one, or the project's picture
   layout: initialLayout,
   agents: agentsFor(initialTeam, initialLayout, initialMode === 'live'),
   feed: [],
@@ -112,6 +118,12 @@ export const useOffice = create((set, get) => ({
     set({ mode, agents: agentsFor(get().team, L, mode === 'live'), feed: [], services: {}, issues: {}, selected: null, profile: null, codexSeen: false });
   },
   setConn: (conn) => set({ conn }),
+  // The project has a picture office (or changed it): the plan, and everyone's place in it, are made again.
+  setScene: (scene) => {
+    setCast(scene?.cast);
+    const L = planFor(get().team, scene);
+    set({ scene, layout: L, agents: agentsFor(get().team, L, get().mode === 'live'), selected: null, profile: null, boss: false });
+  },
   setThemeMode: (themeMode) => set({ themeMode, timeOffsetH: 0 }),
   setTimeOffset: (timeOffsetH) => set({ timeOffsetH }),
   toggleMute: () => set({ muted: !get().muted }),
@@ -131,7 +143,7 @@ export const useOffice = create((set, get) => ({
       const team = normTeam(incoming.filter((r) => r.id !== 'manager'));
       const same = team.map((r) => r.id).join() === get().team.map((r) => r.id).join();
       if (same) { set({ team: get().team.map((c) => ({ ...c, ...team.find((t) => t.id === c.id) })) }); return; }
-      const L = buildLayout(team);
+      const L = planFor(team, get().scene);
       set({ team, layout: L, agents: agentsFor(team, L, get().mode === 'live'), services: {}, issues: {}, selected: null, profile: null });
       return;
     }
@@ -140,11 +152,11 @@ export const useOffice = create((set, get) => ({
     const updated = cur.map((c) => { const n = incoming.find((r) => r.id === c.id); return n ? { ...c, ...normTeam([n])[0] } : c; });
     if (!add.length && JSON.stringify(updated) === JSON.stringify(cur)) return;
     const team = [...updated, ...add];
-    const L = buildLayout(team);
+    const L = planFor(team, get().scene);
     const agents = { ...get().agents };
     let n = Object.keys(agents).length;
     for (const r of add) {
-      agents[r.id] = makeAgent({ ...r, spawn: spawnAtEntrance ? [1, 10 + (n % 2)] : undefined }, L, n++, true);
+      agents[r.id] = makeAgent({ ...r, spawn: spawnAtEntrance ? (L.spawn ? L.spawn(n) : [1, 10 + (n % 2)]) : undefined }, L, n++, true);
     }
     // those whose room name or colour changed
     for (const r of updated) if (agents[r.id]) agents[r.id] = { ...agents[r.id], title: r.name, color: r.color, kind: r.kind, deskId: L.desks[r.id] ? r.id : agents[r.id].deskId };
@@ -173,7 +185,8 @@ export const useOffice = create((set, get) => ({
     if (!a || !pos) return;
     if (!force && a.down) return;
     if (!force && get().isPanicking(id)) { get().patch(id, { resume: { cell, after } }); return; }
-    const path = findPath(get().layout, [pos.x, pos.z], cell);
+    const L = get().layout;
+    const path = L.findPath ? L.findPath([pos.x, pos.z], cell) : findPath(L, [pos.x, pos.z], cell);
     get().patch(id, { path, pathId: a.pathId + 1, state: 'walking', after });
   },
   goToDesk: (id, after = { state: 'working' }) => {
