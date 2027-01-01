@@ -799,3 +799,17 @@ button.stat { cursor: pointer; } button.stat:hover { background: var(--card-hove
   .answers-bar .sound { margin-inline-start: 0; } .answer .pick button { min-height: 38px; }
   .desk-mark { min-width: 36px; height: 34px; margin-top: -38px; font-size: 16px; } .chat-news { padding: 11px 16px; }
 }
+
+/* ---------- the running log, and the chat that opens in its place ---------- */
+.app.managed .panel[hidden] { display: none; }
+.activity { padding: 14px; gap: 10px; }
+.act-chat { flex: none; max-width: 60%; display: flex; align-items: center; gap: 9px; font: inherit; text-align: start; color: var(--ink); background: var(--card); border: 1px solid var(--panel-line); border-radius: 12px; padding: 6px 11px 6px 7px; cursor: pointer; }
+.act-chat:hover { background: var(--card-hover); } .act-chat.news { border-color: rgba(255, 90, 95, 0.6); }
+.act-chat > span:last-child { min-width: 0; display: grid; line-height: 1.25; } .act-chat b { font-size: 0.84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .act-chat em { font-style: normal; font-size: 0.7rem; color: var(--muted); } .act-chat.news em { color: #ff9a9d; }
+.act-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 4px; } .act-list ol { list-style: none; margin: 0; padding: 0; }
+.act { display: grid; grid-template-columns: 92px 8px minmax(0, 1fr); gap: 0 9px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); font-size: 0.83rem; line-height: 1.4; overflow-wrap: anywhere; }
+.act time { font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.act small { display: block; font-size: 0.76rem; color: #b4bccb; } .act .act-who { font: inherit; font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; } .act .act-who:hover { text-decoration: underline; }
+.act-dot { width: 7px; height: 7px; border-radius: 50%; background: #5f6778; } .act.start .act-dot { background: #8fb4ff; } .act.done .act-dot { background: #4cc38a; } .act.pr .act-dot { background: var(--accent); } .act.bad .act-dot { background: #ff5a5f; }
+.act.step > div > span, .act.step small { color: var(--muted); } .act.step { padding: 4px 0; } .act.bad > div > span { color: #ff9a9d; }
+@media (max-width: 760px) { .activity { padding: 10px; } .act { grid-template-columns: 86px 8px minmax(0, 1fr); } .act .act-who { padding: 4px 0; margin: -4px 0; } .chat-head .card-x, .act-chat { min-height: 40px; } .chat-head .card-x { width: 40px; } }

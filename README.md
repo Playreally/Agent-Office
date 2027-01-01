@@ -314,13 +314,14 @@ The office only sends fields; the server decides what they become (in [plaizcoin
 | `GET /hq/usage` | `{ workers: { <id>: { tasks, cost, in, out, cacheRead, cacheWrite, models, last } }, total, since, kept }` |
 | `POST /hq/logout` | ends the session; the page then opens `/hq/login` |
 
-The same server may also keep an open conversation with the manager. With `/hq/config` there, the side panel gives its place to it (the error settings, the sound and the services move to **System**, and the office stays in Live):
+The same server may also keep a running log and a conversation with the manager. With `/hq/config` there, the side panel gives its place to the log, and the conversation opens over it with a click on the manager, on his sign or on his button in the log (the error settings, the sound and the services move to **System**, and the office stays in Live):
 
 | Request | Answer |
 | --- | --- |
 | `GET /hq/chat` | `{ chat: null }`, or `{ chat: { id, state, now, usage, pr, more, ask, turns: [{ who, at, text, agent, task }] }, tasks }`. `who`: `you`, `agent` (the manager), `hq` (a note), `assign` (work handed to `agent` as `task`), `worker` (that work's answer) |
 | `POST /hq/chat` `{ text }` | a message; it may be sent while he works |
 | `POST /hq/chat/new` | starts over |
+| `GET /hq/activity?after=<n>` | `{ all, last, zone, items: [{ n, at, agent, kind, text, about, to }] }`: what was done after line `n`; with `after=0`, or a line the server does not know, everything it keeps and `all: true`. `kind`: `start`, `done`, `bad`, `pr`, `step`, `note`. `zone`: the time zone the times are shown in. Asked every 2.5 seconds while the page is looked at. Without it the panel shows what the page has seen since it was opened |
 | `GET /hq/tasks?agents=a,b` | the tasks of several people; `about: [{ id, name, hint }]` in the answer offers what a task can be about, sent back as `about` |
 
 **Files and pictures.** When the answers of `GET /hq/tasks`, `/hq/tasks/<id>` and `/hq/chat` also say `files: { most, atOnce }` (bytes in one file, files in one message), every message box gets a paperclip, and takes pasted and dropped files:
@@ -347,7 +348,7 @@ The same server may also keep an open conversation with the manager. With `/hq/c
 | `GET /hq/board` | as above, with `reads: true`, and `unread: true` in a task whose last answer (at `answered`) was not read. A page in the background asks for `?cached=1`: answer from what is known, without asking GitHub |
 | `POST /hq/read` `{ answers: [{ id, at }] }` | marks these answers, each named by its task and its `answered`; a newer one stays unread |
 | `answer: { task, at }` in `POST /hq/tasks` | the new task gets that answer along, which is then read. Its first turn comes back with `quote: { task, agent, title, text }` |
-| `news` in `chat` of `GET /hq/chat` | the time of the last report of the team that was not on the screen yet, or null: a dot marks the manager. `POST /hq/chat/seen` `{ at }` clears it |
+| `news` in `chat` of `GET /hq/chat` | the time of the last answer or report that was not on the screen yet, or null: a dot marks the manager, also while the chat is closed. `POST /hq/chat/seen` `{ at }` clears it |
 
 **A change to the schedule, in words.** With `schedule.talk` in `GET /hq/config`, a row and "Add" open a conversation with whoever does it; the form stays as a second way. The worker answers with a proposal, and the conversation shows it as a card: what the row was, what it becomes, and a button. Nothing is saved without that click, and the server must see to it that a worker cannot make it himself: what he reads may be written to mislead him, and a scheduled task runs with nobody watching.
 

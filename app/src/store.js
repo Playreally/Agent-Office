@@ -133,11 +133,14 @@ export const useOffice = create((set, get) => ({
   toggleMute: () => set({ muted: !get().muted }),
   setAnswerSound: (answerSound) => { try { localStorage.setItem(ANSWER_LS, answerSound ? '1' : '0'); } catch { /* private window */ } set({ answerSound }); },
   select: (id) => set({ selected: get().selected === id ? null : id }),
-  // where the manager has an open chat beside the office, a click on him goes there
-  chatOpen: false, chatCall: 0,
-  chatNews: false, // a report of the team came into that chat and was not on the screen yet
-  openProfile: (id) => (id === 'manager' && get().chatOpen ? set({ dept: null, chatCall: get().chatCall + 1 }) : set({ profile: get().agents[id] ? id : null, dept: null })),
-  openDept: (dept) => (dept === 'Management' && get().chatOpen ? set({ chatCall: get().chatCall + 1 }) : set({ dept, deptTool: null, profile: null })),
+  // where there is a chat with the manager (hasChat), a click on him or on his sign opens it
+  hasChat: false, chatOpen: false, chatCall: 0,
+  chatNews: false, // an answer or a report came into that chat and was not on the screen yet
+  chatBusy: false, // he is working on an answer
+  openChat: () => set({ chatOpen: true, chatCall: get().chatCall + 1, profile: null, dept: null }),
+  closeChat: () => set({ chatOpen: false }),
+  openProfile: (id) => (id === 'manager' && get().hasChat ? get().openChat() : set({ profile: get().agents[id] ? id : null, dept: null })),
+  openDept: (dept) => (dept === 'Management' && get().hasChat ? get().openChat() : set({ dept, deptTool: null, profile: null })),
   closeProfile: () => set({ profile: null }),
   setActions: (list) => set({ actions: (Array.isArray(list) ? list : []).filter((a) => a && typeof a.id === 'string' && typeof a.label === 'string') }),
   setBoss: (boss) => set({ boss, screenOpen: false, nearScreen: null, selected: null, profile: null }),
