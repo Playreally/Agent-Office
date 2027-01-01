@@ -31,17 +31,30 @@ const POOL = [
 ];
 const PANTS = ['#2f3542', '#34405a', '#3b3f46', '#3c4436', '#2b2f3a'];
 
+// Who has which person of the pool. A role keeps its person once it has one, and two roles get the same
+// person only when the whole pool is taken.
+const given = new Map();
+
+function fromPool(key) {
+  if (given.has(key)) return given.get(key);
+  const taken = new Set(given.values());
+  const start = hash(key) % POOL.length;
+  let person = POOL[start];
+  for (let i = 0; i < POOL.length; i++) {
+    const p = POOL[(start + i) % POOL.length];
+    if (!taken.has(p)) { person = p; break; }
+  }
+  given.set(key, person);
+  return person;
+}
+
 export function crewFor(id) {
   const key = String(id).toLowerCase();
-  const base = FIXED[key] ?? Object.entries(FIXED).find(([k]) => key.includes(k))?.[1];
-  if (base && !FIXED[key] && key !== 'manager') {
-    // "backend-api" style ids: same look family, but a different person
-    const p = POOL[hash(key) % POOL.length];
-    return { pants: PANTS[hash(key) % PANTS.length], shoes: '#f2f2f2', ...p };
-  }
-  if (base) return base;
+  if (FIXED[key]) return FIXED[key];
   const h = hash(key);
-  return { pants: PANTS[(h >> 4) % PANTS.length], shoes: '#f2f2f2', ...POOL[h % POOL.length] };
+  // "backend-api" style ids get a person of their own, not the one of "backend"
+  const like = Object.keys(FIXED).some((k) => key.includes(k));
+  return { pants: PANTS[(like ? h : h >> 4) % PANTS.length], shoes: '#f2f2f2', ...fromPool(key) };
 }
 
 // "Emma" for people, the role stays on the room sign and in the tag.
