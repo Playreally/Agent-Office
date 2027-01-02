@@ -69,12 +69,13 @@ export function Answer({ text }) {
 
 export const when = (t) => new Date(t).toLocaleString(LOCALE, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 
+export const Quote = ({ q }) => (q ? <details className="quote"><summary><span>{tr('With an answer:')}</span> <bdi dir={dirOf(q.title)}>{q.title}</bdi></summary><Answer text={q.text} /></details> : null);
 // one message of a task; `quote` is the answer a task was made from
 export function Turn({ x }) {
   return (
     <div className={`turn ${x.who}`}>
       <time>{when(x.at)}</time><Answer text={x.text} />
-      {x.quote && <details className="quote"><summary><span>{tr('With an answer:')}</span> <bdi dir={dirOf(x.quote.title)}>{x.quote.title}</bdi></summary><Answer text={x.quote.text} /></details>}
+      <Quote q={x.quote} />
       <SentFiles files={x.files} />
     </div>
   );

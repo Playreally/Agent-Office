@@ -314,13 +314,16 @@ The office only sends fields; the server decides what they become (in [plaizcoin
 | `GET /hq/usage` | `{ workers: { <id>: { tasks, cost, in, out, cacheRead, cacheWrite, models, last } }, total, since, kept }` |
 | `POST /hq/logout` | ends the session; the page then opens `/hq/login` |
 
-The same server may also keep a running log and a conversation with the manager. With `/hq/config` there, the side panel gives its place to the log, and the conversation opens over it with a click on the manager, on his sign or on his button in the log (the error settings, the sound and the services move to **System**, and the office stays in Live). **Hide** in the log's title makes it a bar under the office, with the newest line and the manager's button, and **Open** brings it back; each device remembers its choice:
+The same server may also keep a running log and a conversation with the manager. With `/hq/config` there, the side panel gives its place to the log, and the conversation opens over it with a click on the manager or on his button in the log (the error settings, the sound and the services move to **System**, and the office stays in Live). **Hide** in the log's title makes it a bar under the office, with the newest line and the manager's button, and **Open** brings it back; each device remembers its choice:
 
 | Request | Answer |
 | --- | --- |
 | `GET /hq/chat` | `{ chat: null }`, or `{ chat: { id, state, now, usage, pr, more, ask, turns: [{ who, at, text, agent, task }] }, tasks }`. `who`: `you`, `agent` (the manager), `hq` (a note), `assign` (work handed to `agent` as `task`), `worker` (that work's answer) |
 | `POST /hq/chat` `{ text }` | a message; it may be sent while he works |
 | `POST /hq/chat/new` | starts over |
+| `GET /hq/topics?agent=<id>` | the conversations with one person, the latest first: `{ topics: [{ id, title, at, state, chat, unread, news, scheduled, handed, aboutName, waiting, last }], about }`. With it the chat opens on this list, and everyone has a **Chat** button: on their card, and under their name on the department's. Without it (404) there is one chat, with the manager |
+| `GET /hq/chat?topic=<id>` | that conversation, a task too, in the same shape; `earlier`: how many older messages were left out, and `&all=1` brings them |
+| `topic` in `POST /hq/chat` and `/hq/chat/seen` | which conversation goes on: its id, or `new`. A topic that is a task (`chat: false`) goes on with `POST /hq/tasks/<id>/reply` |
 | `GET /hq/activity?after=<n>` | `{ all, last, zone, items: [{ n, at, agent, kind, text, about, to }] }`: what was done after line `n`; with `after=0`, or a line the server does not know, everything it keeps and `all: true`. `kind`: `start`, `done`, `bad`, `pr`, `step`, `note`. `zone`: the time zone the times are shown in. Asked every 2.5 seconds while the page is looked at. Without it the panel shows what the page has seen since it was opened |
 | `GET /hq/tasks?agents=a,b` | the tasks of several people; `about: [{ id, name, hint }]` in the answer offers what a task can be about, sent back as `about` |
 

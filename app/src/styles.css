@@ -730,7 +730,7 @@ button.stat { cursor: pointer; } button.stat:hover { background: var(--card-hove
 /* files added to a message */
 .attach { flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid var(--panel-line); border-radius: 10px; background: var(--card); color: var(--muted); cursor: pointer; }
 .attach:hover { color: var(--ink); background: var(--card-hover); } .attach:disabled { opacity: 0.45; cursor: default; }
-.files { flex: none; list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; max-height: 190px; overflow-y: auto; } .chat > .files { margin: 0; }
+.files { flex: none; list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; max-height: 190px; overflow-y: auto; } .chat-talk > .files { margin: 0; }
 .file { display: flex; align-items: center; gap: 8px; max-width: 100%; box-sizing: border-box; padding: 5px 8px; border: 1px solid var(--panel-line); border-radius: 10px; background: rgba(255, 255, 255, 0.05); font-size: 0.78rem; line-height: 1.3; }
 .file.going { opacity: 0.6; }
 .file > img { flex: none; width: 34px; height: 34px; object-fit: cover; border-radius: 6px; }
@@ -805,6 +805,23 @@ button.stat { cursor: pointer; } button.stat:hover { background: var(--card-hove
 .mail-body { margin: 10px 0; padding: 11px 13px; border-radius: 10px; background: rgba(0, 0, 0, 0.28); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; max-height: 340px; overflow-y: auto; text-align: start; }
 .mail-ask { margin: 10px 0; padding: 10px 13px; border-radius: 10px; border: 1px solid rgba(110, 160, 255, 0.4); background: rgba(110, 160, 255, 0.08); } .mail-msg { margin: 0 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
 .row-mails { padding: 0 12px 12px; cursor: default; } .chat-list > .prop.mail { flex: none; }
+
+/* ---------- the topics of a chat, and the ways to it ---------- */
+.topics { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+.topic { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; font: inherit; text-align: start; color: var(--ink); background: var(--card); border: 1px solid var(--panel-line); border-radius: 13px; padding: 11px 13px; cursor: pointer; }
+.topic:hover { background: var(--card-hover); } .topic:focus-visible { outline: 2px solid rgba(240, 165, 72, 0.7); outline-offset: 1px; } .topic.new { border-color: rgba(96, 150, 240, 0.5); }
+.topic > b { font-size: 0.9rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.topic > small { font-size: 0.78rem; color: #b4bccb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topic > span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.72rem; color: var(--muted); } .topic .task-about { margin: 0; } .topic .ask { font-style: normal; color: #ffb020; }
+.topic-new { flex: none; justify-content: center; min-height: 42px; }
+.chat-back { flex: none; width: 36px; height: 40px; display: grid; place-items: center; color: var(--ink); background: var(--card); border: 1px solid var(--panel-line); border-radius: 10px; cursor: pointer; } .chat-back:hover { background: var(--card-hover); }
+.chat-head p.chat-topic { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-list > .card-btn, .chat-list > .linkish { align-self: center; } .chat-talk > .pick { flex: none; }
+.chat-talk { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.card-chat { width: 100%; justify-content: center; gap: 9px; margin-top: 14px; min-height: 42px; } .card-chat small { font-weight: 400; color: var(--muted); }
+.dept-people .with-chat { display: flex; flex-direction: column; gap: 5px; } .dept-people .with-chat > button:first-child { flex: 1; height: auto; }
+.dept-people .dept-chat { display: flex; align-items: center; justify-content: center; gap: 8px; height: auto; min-height: 38px; padding: 6px 10px; font-size: 0.82rem; font-weight: 600; color: var(--accent); }
+@media (max-width: 760px) { .chat-x { min-height: 40px; } }
 
 /* ---------- the running log, and the chat that opens in its place ---------- */
 .app.managed .panel[hidden] { display: none; }
