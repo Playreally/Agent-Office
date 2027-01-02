@@ -327,6 +327,8 @@ The same server may also keep a running log and a conversation with the manager.
 | `GET /hq/activity?after=<n>` | `{ all, last, zone, items: [{ n, at, agent, kind, text, about, to }] }`: what was done after line `n`; with `after=0`, or a line the server does not know, everything it keeps and `all: true`. `kind`: `start`, `done`, `bad`, `pr`, `step`, `note`. `zone`: the time zone the times are shown in. Asked every 2.5 seconds while the page is looked at. Without it the panel shows what the page has seen since it was opened |
 | `GET /hq/tasks?agents=a,b` | the tasks of several people; `about: [{ id, name, hint }]` in the answer offers what a task can be about, sent back as `about` |
 
+**Speaking instead of typing.** Every message box has a microphone where the browser has speech recognition (Chrome, Edge, Safari) and the office is open over `https` or on `127.0.0.1`. What is heard is added to the text while you speak, in Hebrew (the default) or English; you send it yourself. The recognition is the browser's own, so the sound may go to its maker (Google, Apple or Microsoft); the office's server never gets it. A proxy in front of the office must not forbid it with `Permissions-Policy: microphone=()`.
+
 **Files and pictures.** When the answers of `GET /hq/tasks`, `/hq/tasks/<id>` and `/hq/chat` also say `files: { most, atOnce }` (bytes in one file, files in one message), every message box gets a paperclip, and takes pasted and dropped files:
 
 | Request | Answer |

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useManage } from './manage.js';
 import { useBoard, LIVE, placeOf } from './work.js';
 import { ask, api, Task } from './Tasks.jsx';
+import { useMic, MicButton, MicLine } from './Mic.jsx';
 import { Sheet, Field, useSave, Note } from './Sheet.jsx';
 import { DAYS, dayName, daysLine, nextLine, lastLine, groupRows } from './schedule-rules.js';
 import { tr, dirOf } from './text.js';
@@ -58,6 +59,7 @@ function Talk({ agent, plan, name, going, onDirty }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const again = useRef(() => {});
+  const mic = useMic(text, setText, busy);
   const unsent = !id && !!text.trim();
   useEffect(() => { onDirty(unsent); return () => onDirty(false); }, [unsent]);
   useEffect(() => {
@@ -86,7 +88,9 @@ function Talk({ agent, plan, name, going, onDirty }) {
           <textarea className="card-task" rows={3} dir="auto" value={text} maxLength={8000} aria-label={tr('Write to {name}', { name })}
             placeholder={plan === 'new' ? tr('Tell {name} what to do, on which days and at what time', { name }) : tr('Tell {name} what to change', { name })}
             onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } }} />
+          <MicLine mic={mic} />
           <div className="card-row wrap">
+            <MicButton mic={mic} disabled={busy} />
             <button className="card-btn main" disabled={!text.trim() || busy}>{busy ? tr('Sending…') : tr('Send')}</button>
             <span className="card-hint">{tr('{name} answers with a proposal. It is saved only when you confirm it.', { name })}</span>
           </div>

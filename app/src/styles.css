@@ -850,3 +850,12 @@ button.stat { cursor: pointer; } button.stat:hover { background: var(--card-hove
   .activity { gap: 6px; } .activity .chat-head { gap: 8px; padding-bottom: 8px; }
 }
 @media (max-width: 760px) { .activity { padding: 10px; } .act { grid-template-columns: 86px 8px minmax(0, 1fr); } .act .act-who { padding: 4px 0; margin: -4px 0; } .chat-head .card-x, .act-chat { min-height: 40px; } .chat-head .card-x { width: 40px; } }
+
+/* ---------- speaking instead of typing (Mic.jsx) ---------- */
+.attach.mic.on, .chat-box button.attach.mic.on { background: #ff5a5f; border-color: #ff5a5f; color: #fff; animation: mic 1.6s ease-in-out infinite; }
+.mic-line { flex: none; display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--ink); } .mic-line .pick { margin-inline-start: auto; }
+.give-box > .mic-line, form > .mic-line { margin-top: 6px; } .task-reply > .mic-line { flex-basis: 100%; margin: 0; }
+.mic-dot { width: 10px; height: 10px; border-radius: 50%; background: #ff5a5f; animation: mic 1.6s ease-in-out infinite; }
+@keyframes mic { 50% { box-shadow: 0 0 0 5px rgba(255, 90, 95, 0.25); } }
+@media (prefers-reduced-motion: reduce) { .attach.mic.on, .mic-dot { animation: none; } }
+@media (max-width: 760px) { .mic-line .pick button { min-height: 36px; } }
