@@ -9,6 +9,7 @@ import { useManage } from './manage.js';
 import { ask, api, Answer, Pr, Quote, Task, when, LIVE } from './Tasks.jsx';
 import { markRead } from './work.js';
 import { useAttach, AttachButton, Added, SentFiles } from './Files.jsx';
+import { useMic, MicButton, MicLine } from './Mic.jsx';
 import { draftOf, keepDraft } from './drafts.js';
 import Proposals from './Proposal.jsx';
 import Mails from './Mail.jsx';
@@ -117,6 +118,7 @@ function Talk({ who, a, name, topic, about = [], changed }) {
   const files = useAttach();
   const list = useRef(null), box = useRef(null), stick = useRef(true);
   const write = (x) => { setText(x); keepDraft(key, x); };
+  const mic = useMic(text, write, busy);
 
   // on a phone the keyboard would cover the answer he came to read
   useEffect(() => { if (call && open) { down(); if (!topic) load(); if (topic === 'new' || matchMedia('(pointer: fine)').matches) box.current?.focus(); } }, [call]);
@@ -221,10 +223,12 @@ function Talk({ who, a, name, topic, about = [], changed }) {
       {(error || offline) && <p className="task-error" role="alert">{error || offline}</p>}
       {topic === 'new' && who !== 'manager' && about.length > 1 && <div className="pick about" role="group" aria-label={tr('About')}><span>{tr('About')}</span>{about.map((x) => <button key={x.id} type="button" className={subject === x.id ? 'on' : ''} aria-pressed={subject === x.id} title={x.hint} onClick={() => setOn(x.id)}>{x.name}</button>)}</div>}
       <Added files={files} />
+      <MicLine mic={mic} />
       <form className="chat-box" onSubmit={(e) => { e.preventDefault(); send(); }}>
         <AttachButton files={files} disabled={busy} />
         <textarea ref={box} rows={1} dir="auto" value={text} placeholder={held ? tr('You can send when the answer is here') : tr('Write to {name}…', { name })} aria-label={tr('Write to {name}…', { name })} onPaste={files.onPaste} onChange={(e) => write(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); } }} />
+        <MicButton mic={mic} disabled={busy} />
         <button disabled={!ready} aria-label={tr('Send')}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20V5M5 12l7-7 7 7" /></svg></button>
       </form>
       {chat?.usage && <p className="chat-spent" title={tr('What this conversation used, without the team\'s work: an estimate at list prices')}>{spentLine(chat.usage)}</p>}

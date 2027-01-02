@@ -6,6 +6,7 @@ import { useManage } from './manage.js';
 import { deptOf } from './depts.js';
 import { ask, api, Turn, GiveTask, useTasks } from './Tasks.jsx';
 import { useAttach, AttachButton, Added } from './Files.jsx';
+import { useMic, MicButton, MicLine } from './Mic.jsx';
 import { useBoard, markRead, unreadOf, lastAnswer, endOf, span } from './work.js';
 import { answerSound } from './sound.js';
 import { Sheet } from './Sheet.jsx';
@@ -24,6 +25,7 @@ function FollowUp({ t, name, onSent, onDraft }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const files = useAttach();
+  const mic = useMic(text, setText, busy);
   const draft = !!text.trim() || files.some;
   useEffect(() => { onDraft(draft); }, [draft]);
   const send = async (e) => {
@@ -36,7 +38,8 @@ function FollowUp({ t, name, onSent, onDraft }) {
     <form className="give-box" {...files.drop} onSubmit={send}>
       <textarea className="card-task" rows={3} dir="auto" autoFocus value={text} placeholder={tr('Write to {name}…', { name })} aria-label={tr('Write to {name}…', { name })} onPaste={files.onPaste} onChange={(e) => setText(e.target.value)} />
       <Added files={files} />
-      <div className="card-row"><AttachButton files={files} disabled={busy} /><button className="card-btn main" disabled={!draft || files.busy || busy}>{tr('Send')}</button></div>
+      <MicLine mic={mic} />
+      <div className="card-row"><AttachButton files={files} disabled={busy} /><MicButton mic={mic} disabled={busy} /><button className="card-btn main" disabled={!draft || files.busy || busy}>{tr('Send')}</button></div>
       {error && <p className="task-error" role="alert">{error}</p>}
     </form>
   );

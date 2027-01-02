@@ -7,6 +7,7 @@ import { LIVE } from './work-rules.js';
 import Proposals from './Proposal.jsx';
 import Mails from './Mail.jsx';
 import { useAttach, AttachButton, Added, SentFiles } from './Files.jsx';
+import { useMic, MicButton, MicLine } from './Mic.jsx';
 import { ask, api } from './ask.js';
 import { useBoard, markRead } from './work.js';
 
@@ -110,6 +111,7 @@ export function Task({ t, who, first, bare, reload }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const files = useAttach();
+  const mic = useMic(text, setText, busy);
   const ready = (text.trim() || files.some) && !files.busy && !busy;
   const live = LIVE.has(t.state);
   const Box = bare ? 'div' : 'li';
@@ -143,8 +145,10 @@ export function Task({ t, who, first, bare, reload }) {
             : t.pr?.state !== 'merged' && (
               <form className="task-reply" {...files.drop} onSubmit={(e) => { e.preventDefault(); if (ready) act('reply', { text, ...files.body }); }}>
                 <Added files={files} />
+                <MicLine mic={mic} />
                 <AttachButton files={files} disabled={busy} />
                 <textarea className="card-task" rows={1} dir="auto" value={text} placeholder={tr('Reply…')} aria-label={tr('Reply')} onPaste={files.onPaste} onChange={(e) => setText(e.target.value)} />
+                <MicButton mic={mic} disabled={busy} />
                 <button className="card-btn" disabled={!ready}>{tr('Send')}</button>
               </form>
             )}
@@ -167,6 +171,7 @@ export function GiveTask({ agent: only, name: onlyName, people, about = [], task
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const files = useAttach();
+  const mic = useMic(text, setText, busy);
   const ready = agent && (text.trim() || files.some) && !files.busy && !busy;
   const draft = !!text.trim() || files.some;
   useEffect(() => { onDraft?.(draft); }, [draft]);
@@ -188,8 +193,10 @@ export function GiveTask({ agent: only, name: onlyName, people, about = [], task
       <textarea className="card-task" rows={3} dir="auto" value={text} placeholder={name ? tr('What should {name} do?', { name }) : tr('Choose who, and write what to do')} aria-label={tr('Give a task')}
         onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && ready) give(); }} onPaste={files.onPaste} />
       <Added files={files} />
+      <MicLine mic={mic} />
       <div className="card-row">
         <AttachButton files={files} disabled={busy} />
+        <MicButton mic={mic} disabled={busy} />
         <button type="button" className="card-btn main" disabled={!ready} onClick={give}>{tr('Send')}</button>
         <span className="card-hint">{tr('Code changes come back as a draft PR. Nothing is merged without your click.')}</span>
       </div>
