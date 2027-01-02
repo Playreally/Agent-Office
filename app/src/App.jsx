@@ -268,7 +268,7 @@ function AgentCard() {
   const settings = useOffice((s) => s.settings);
   const selected = useOffice((s) => s.selected);
   const picture = useOffice((s) => !!s.scene);
-  const { closeProfile, select, clearErrors } = useOffice();
+  const { closeProfile, select, clearErrors, hasTopics, openChat } = useOffice();
   const [task, setTask] = useState('');
   const [copied, setCopied] = useState('');
   const given = useTasks(id);
@@ -314,6 +314,7 @@ function AgentCard() {
           <button type="button" className="card-x" onClick={closeProfile} aria-label={tr('Close')}>×</button>
         </header>
 
+        {hasTopics && <button type="button" className="card-btn main card-chat" onClick={() => openChat(id)}>{tr('Chat')}<small>{tr('All conversations, by topic')}</small></button>}
         {about && <p className="card-about">{about}</p>}
         {engine && <p className="card-engine">{engine}</p>}
 

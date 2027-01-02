@@ -134,16 +134,18 @@ export const useOffice = create((set, get) => ({
   toggleMute: () => set({ muted: !get().muted }),
   setAnswerSound: (answerSound) => { try { localStorage.setItem(ANSWER_LS, answerSound ? '1' : '0'); } catch { /* private window */ } set({ answerSound }); },
   select: (id) => set({ selected: get().selected === id ? null : id }),
-  // where there is a chat with the manager (hasChat), a click on him or on his sign opens it
-  hasChat: false, chatOpen: false, chatCall: 0,
+  // where there is a chat with the manager (hasChat), a click on him opens it. Where the server also keeps the topics
+  // (hasTopics), there is one with everyone: it opens on the list of topics, or stays where it is when it is open already.
+  hasChat: false, hasTopics: false, chatOpen: false, chatCall: 0,
+  chatWith: 'manager', chatTopic: null, // null: the list · 'new' · the topic's id
   chatNews: false, // an answer or a report came into that chat and was not on the screen yet
   logMin: wasMin(() => localStorage), // the running log is only a bar under the office, on this device
   toggleLog: () => { const logMin = !get().logMin; keepMin(() => localStorage, logMin); set({ logMin }); },
   chatBusy: false, // he is working on an answer
-  openChat: () => set({ chatOpen: true, chatCall: get().chatCall + 1, profile: null, dept: null }),
+  openChat: (id = 'manager') => set((s) => ({ chatOpen: true, chatCall: s.chatCall + 1, chatWith: id, chatTopic: s.chatOpen && s.chatWith === id ? s.chatTopic : null, profile: null, dept: null })),
   closeChat: () => set({ chatOpen: false }),
   openProfile: (id) => (id === 'manager' && get().hasChat ? get().openChat() : set({ profile: get().agents[id] ? id : null, dept: null })),
-  openDept: (dept) => (dept === 'Management' && get().hasChat ? get().openChat() : set({ dept, deptTool: null, profile: null })),
+  openDept: (dept) => set({ dept, deptTool: null, profile: null }),
   closeProfile: () => set({ profile: null }),
   setActions: (list) => set({ actions: (Array.isArray(list) ? list : []).filter((a) => a && typeof a.id === 'string' && typeof a.label === 'string') }),
   setBoss: (boss) => set({ boss, screenOpen: false, nearScreen: null, selected: null, profile: null }),
