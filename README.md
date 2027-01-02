@@ -314,7 +314,7 @@ The office only sends fields; the server decides what they become (in [plaizcoin
 | `GET /hq/usage` | `{ workers: { <id>: { tasks, cost, in, out, cacheRead, cacheWrite, models, last } }, total, since, kept }` |
 | `POST /hq/logout` | ends the session; the page then opens `/hq/login` |
 
-The same server may also keep a running log and a conversation with the manager. With `/hq/config` there, the side panel gives its place to the log, and the conversation opens over it with a click on the manager, on his sign or on his button in the log (the error settings, the sound and the services move to **System**, and the office stays in Live):
+The same server may also keep a running log and a conversation with the manager. With `/hq/config` there, the side panel gives its place to the log, and the conversation opens over it with a click on the manager, on his sign or on his button in the log (the error settings, the sound and the services move to **System**, and the office stays in Live). **Hide** in the log's title makes it a bar under the office, with the newest line and the manager's button, and **Open** brings it back; each device remembers its choice:
 
 | Request | Answer |
 | --- | --- |

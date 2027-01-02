@@ -6,6 +6,7 @@ import { useOffice, positions } from '../store.js';
 import { createPainter } from './draw.js';
 import { SEV, visibleSev, rank, maxSev } from '../severity.js';
 import { STATE_LABEL, tr } from '../text.js';
+import { firstZoom } from './plan.js';
 import { signsFor } from '../depts.js';
 import { useBoard, unreadOf } from '../work.js';
 import { useManage } from '../manage.js';
@@ -102,9 +103,8 @@ export default function SceneStage() {
       const w = wrap.current.clientWidth, h = wrap.current.clientHeight;
       const v = view.current;
       const whole = Math.min(w / layout.W, h / layout.H);
-      // The first look: the whole office. On an upright screen (a phone) that would be a thin strip, so it opens
-      // as tall as the stage, on the middle of the building, and is dragged from there.
-      if (!v.zoom) { v.zoom = w < h * 1.1 ? Math.min(MAX_ZOOM, h / layout.H / whole) : 1; setZoomed(v.zoom > 1); }
+      // Until he zooms himself the picture follows the stage's size, which changes when the log is minimized.
+      if (!v.zoom || (!v.own && whole > 0 && (v.w !== w || v.h !== h))) { v.zoom = firstZoom(w, h, layout.W, layout.H, MAX_ZOOM); v.w = w; v.h = h; setZoomed(v.zoom > 1); }
       const k = whole * v.zoom;
       // never drag the picture out of the stage
       const halfW = w / 2 / k, halfH = h / 2 / k;
@@ -301,7 +301,7 @@ export default function SceneStage() {
       if (z === v.zoom) return;
       // the point under the pointer stays under it
       const px = at ? (at[0] - before.ox) / before.k : v.cx, py = at ? (at[1] - before.oy) / before.k : v.cy;
-      v.cx = px + (v.cx - px) * (v.zoom / z); v.cy = py + (v.cy - py) * (v.zoom / z); v.zoom = z;
+      v.cx = px + (v.cx - px) * (v.zoom / z); v.cy = py + (v.cy - py) * (v.zoom / z); v.zoom = z; v.own = true;
       setZoomed(z > 1);
     };
     const onWheel = (e) => {
@@ -309,7 +309,7 @@ export default function SceneStage() {
       const rect = el.getBoundingClientRect();
       zoomBy(Math.exp(-e.deltaY * 0.0016), [e.clientX - rect.left, e.clientY - rect.top]);
     };
-    const onDouble = () => { Object.assign(view.current, { zoom: 1, cx: layout.W / 2, cy: layout.H / 2 }); setZoomed(false); };
+    const onDouble = () => { Object.assign(view.current, { zoom: 1, own: true, cx: layout.W / 2, cy: layout.H / 2 }); setZoomed(false); };
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerup', onUp);

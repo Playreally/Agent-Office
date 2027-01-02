@@ -1,6 +1,13 @@
 // The rules of the running log, apart from the page so that they can be tested.
 export const MOST = 300;
 
+// Whether the log is minimized on this device. `store` is the browser's localStorage, which a private window may refuse.
+const LOG_LS = 'agent-office-log-min';
+export const wasMin = (store) => { try { return store().getItem(LOG_LS) === '1'; } catch { return false; } };
+export const keepMin = (store, min) => { try { store().setItem(LOG_LS, min ? '1' : '0'); } catch { /* not remembered */ } };
+// The office's grid: `log-min` a bar under the office, `log-open` the log beside it; the chat, while open, has its own place.
+export const logPlace = (min, chatOpen) => (chatOpen ? '' : min ? 'log-min' : 'log-open');
+
 // What the page has and what the server sent, newest first. `all`: the server sent everything it keeps.
 export function joined(have, { all, items }) {
   const known = new Set(all ? [] : have.map((x) => x.n));

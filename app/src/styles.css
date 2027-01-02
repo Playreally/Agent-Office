@@ -818,4 +818,18 @@ button.stat { cursor: pointer; } button.stat:hover { background: var(--card-hove
 .act small { display: block; font-size: 0.76rem; color: #b4bccb; } .act .act-who { font: inherit; font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; } .act .act-who:hover { text-decoration: underline; }
 .act-dot { width: 7px; height: 7px; border-radius: 50%; background: #5f6778; } .act.start .act-dot { background: #8fb4ff; } .act.done .act-dot { background: #4cc38a; } .act.pr .act-dot { background: var(--accent); } .act.bad .act-dot { background: #ff5a5f; }
 .act.step > div > span, .act.step small { color: var(--muted); } .act.step { padding: 4px 0; } .act.bad > div > span { color: #ff9a9d; }
+/* its title is the button that minimizes it: then it is a bar under the office, which gets all the rest of the page */
+.chat-head .act-h { flex: 1; min-width: 0; font-size: inherit; font-weight: inherit; }
+.act-toggle { width: 100%; min-height: 40px; display: flex; align-items: center; gap: 10px; font: inherit; text-align: start; color: var(--ink); background: none; border: 0; border-radius: 10px; padding: 0; cursor: pointer; }
+.act-fold { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 34px; font-size: 0.78rem; font-weight: 600; background: var(--card); border: 1px solid var(--panel-line); border-radius: 10px; padding: 0 10px 0 8px; } .act-toggle:hover .act-fold { background: var(--card-hover); }
+.act-toggle:focus-visible { outline: 2px solid rgba(240, 165, 72, 0.7); outline-offset: 1px; }
+.act-title { flex: 1; min-width: 0; display: grid; line-height: 1.3; } .act-title b { font-size: 1.02rem; } .act-title em { font-style: normal; font-size: 0.76rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .act-title em.bad { color: #ff9a9d; }
+.app.managed.log-min { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+.app.managed.log-min .activity { margin: 8px 14px 10px; padding: 4px 8px; border-radius: 13px; }
+.log-min .activity .chat-head { padding: 0; border: 0; } .log-min .act-title b { font-size: 0.84rem; } .log-min .act-chat { padding-block: 3px; } .log-min .act-chat .dept-face { width: 30px; height: 30px; }
+@media (max-width: 760px) {
+  .app.managed.log-open { grid-template-rows: auto minmax(0, 62fr) minmax(0, 38fr); } /* the office first; the chat keeps its larger part */
+  .app.managed.log-min .activity { margin: 6px 8px 8px; } .log-min .act-chat { max-width: 42%; } .log-min .act-chat em { display: none; }
+  .activity { gap: 6px; } .activity .chat-head { gap: 8px; padding-bottom: 8px; }
+}
 @media (max-width: 760px) { .activity { padding: 10px; } .act { grid-template-columns: 86px 8px minmax(0, 1fr); } .act .act-who { padding: 4px 0; margin: -4px 0; } .chat-head .card-x, .act-chat { min-height: 40px; } .chat-head .card-x { width: 40px; } }

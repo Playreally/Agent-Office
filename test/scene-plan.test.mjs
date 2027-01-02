@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSceneLayout } from '../app/src/scene/plan.js';
+import { buildSceneLayout, firstZoom } from '../app/src/scene/plan.js';
 
 // A small office: a lounge, a door, and one aisle with three desks.
 const scene = () => ({
@@ -87,4 +87,13 @@ test('new people come in through the entrance, and wait in the lounge', () => {
   assert.deepEqual(L.lounge.spots, [[200, 450, 108], [260, 430, 106]]);
   assert.deepEqual(L.lounge.couchSeats, L.lounge.spots); // no couch of its own: the lounge
   assert.deepEqual(L.meeting.seats, L.lounge.spots);
+});
+
+test('the first look: whole on a wide stage, as tall as the stage on a phone, also when the stage grows', () => {
+  const tall = (w, h) => firstZoom(w, h, 1600, 900, 9) * Math.min(w / 1600, h / 900) * 900; // the picture's height on the screen
+  assert.equal(firstZoom(1200, 700, 1600, 900, 9), 1);
+  assert.ok(Math.abs(tall(375, 400) - 400) < 1e-6);
+  assert.ok(Math.abs(tall(375, 600) - 600) < 1e-6); // the log was minimized
+  assert.equal(firstZoom(375, 600, 1600, 900, 2), 2); // not closer than the closest zoom
+  assert.equal(firstZoom(0, 0, 1600, 900, 9), 1);
 });
