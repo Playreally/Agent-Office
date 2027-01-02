@@ -1,3 +1,4 @@
+import { wasMin, keepMin } from './activity-rules.js';
 import { create } from 'zustand';
 import { personName, setCast } from './crew.js';
 import { tr, LOCALE } from './text.js';
@@ -136,6 +137,8 @@ export const useOffice = create((set, get) => ({
   // where there is a chat with the manager (hasChat), a click on him or on his sign opens it
   hasChat: false, chatOpen: false, chatCall: 0,
   chatNews: false, // an answer or a report came into that chat and was not on the screen yet
+  logMin: wasMin(() => localStorage), // the running log is only a bar under the office, on this device
+  toggleLog: () => { const logMin = !get().logMin; keepMin(() => localStorage, logMin); set({ logMin }); },
   chatBusy: false, // he is working on an answer
   openChat: () => set({ chatOpen: true, chatCall: get().chatCall + 1, profile: null, dept: null }),
   closeChat: () => set({ chatOpen: false }),

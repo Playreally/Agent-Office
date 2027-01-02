@@ -11,6 +11,7 @@ import Header from './Header.jsx';
 import DeptCard from './Dept.jsx';
 import Chat from './Chat.jsx';
 import Activity from './Activity.jsx';
+import { logPlace } from './activity-rules.js';
 import { ErrorSettings, Services, useCounts } from './Screen.jsx';
 import { deptOf, departments } from './depts.js';
 import { useManage, modelName } from './manage.js';
@@ -432,6 +433,7 @@ export default function App() {
       });
   }, []);
   const managed = useManage((s) => s.on === true && !!s.config);
+  const place = useOffice((s) => logPlace(s.logMin, s.chatOpen));
   const sheet = useManage((s) => s.sheet);
   // a hosted office shows what really happens: the simulation is for trying the plain one
   useEffect(() => { if (managed && mode !== 'live') useOffice.getState().setMode('live'); }, [managed, mode]);
@@ -462,7 +464,7 @@ export default function App() {
   }, [mode, replay]);
 
   return (
-    <div className={`app ${picture || sky.lamps > 0.5 ? 'night' : 'day'} ${managed ? 'managed' : ''}`}>
+    <div className={`app ${picture || sky.lamps > 0.5 ? 'night' : 'day'} ${managed ? `managed ${place}` : ''}`}>
       <Header />
       <div className="stage" style={picture ? { background: '#0b1116' } : { background: `linear-gradient(180deg, ${sky.top} 0%, ${sky.horizon} 70%)` }}>
         {picture ? <SceneStage /> : known ? <Suspense fallback={<div />}><Scene3D /></Suspense> : <div />}

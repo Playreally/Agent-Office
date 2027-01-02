@@ -52,6 +52,12 @@ function station(scene, id, def) {
   return { id, node: def.node, at, flip: !!def.flip, seat: seat || null, desk: !!def.desk, room: def.room || '', visit: def.visit || null };
 }
 
+// The first look at a picture of W×H in a stage of w×h: the whole office (1). On an upright screen (a phone) that would
+// be a thin strip, so it opens as tall as the stage, on the middle of the building, and is dragged from there.
+export function firstZoom(w, h, W, H, most) {
+  return w > 0 && h > 0 && w < h * 1.1 ? Math.max(1, Math.min(most, h / H / Math.min(w / W, h / H))) : 1;
+}
+
 export function buildSceneLayout(scene, team) {
   const R = routes(scene.nav);
   // A seat at furniture that the project's arrangement took away is not a place any more.
